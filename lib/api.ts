@@ -1,0 +1,686 @@
+/**
+ * MrsDeal storefront API client.
+ *
+ * The backend is the Frappe bench serving the `vyapcart` app. The API host is
+ * injected from the environment via NEXT_PUBLIC_API_URL and used by Next.js
+ * rewrites (next.config.ts) to proxy /api/* to the backend — so the browser
+ * stays same-origin and cookies/CSRF work without CORS. The client itself only
+ * ever calls relative /api/method/<module>.<method> paths.
+ *
+ * Frappe responses: `{ message: <payload> }` on success, or
+ * `{ exc_type, exception, _server_messages }` on error.
+ */
+
+/** Resolve a method URL (same-origin; Next.js rewrites proxy /api/* to the backend). */
+export function methodUrl(method: string): string {
+  return `/api/method/${method.replace(/^\/+/, "")}`;
+}
+
+/** Read a cookie by name (client-side). */
+export function getCookie(name: string): string | null {
+  if (typeof document === "undefined") return null;
+  const m = document.cookie.match(new RegExp("(?:^|; )" + name.replace(/([.$?*|{}()[\]\\/+^])/g, "\\$1") + "=([^;]*)"));
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
+function extractMessage(data: any): any {
+  if (data && data.message !== undefined) return data.message;
+  return data;
+}
+
+function throwApiError(data: any): never {
+  let msg = "Request failed";
+  if (data?.exception) msg = data.exception;
+  else if (data?._server_messages) {
+    try {
+      const parsed = JSON.parse(data._server_messages);
+      if (parsed?.[0]?.message) msg = parsed[0].message.replace(/<[^>]*>/g, "");
+    } catch {
+      /* keep default */
+    }
+  } else if (data?.message && typeof data.message === "string") {
+    msg = data.message;
+  }
+  throw new Error(msg);
+}
+
+export interface ApiOptions {
+  method?: "GET" | "POST";
+  /** Form/body params. For POST, sent as application/x-www-form-urlencoded (Frappe style). */
+  params?: Record<string, unknown>;
+  /** Include Frappe's CSRF token header (needed for POST on cookie-authenticated sites). */
+  csrf?: boolean;
+}
+
+/**
+ * Call a Frappe whitelisted method. `params` become query args for GET and
+ * form body for POST. Cookies (session_id) are sent automatically same-origin;
+ * when the API host differs from the page origin, pass `withCredentials` via
+ * fetch and rely on CORS credentials (configured on the bench).
+ */
+export async function api<T = any>(method: string, opts: ApiOptions = {}): Promise<T> {
+  const { method: httpMethod = "GET", params = {}, csrf = true } = opts;
+  const url = new URL(methodUrl(method), typeof window !== "undefined" ? window.location.origin : "http://localhost");
+
+  const headers: Record<string, string> = {};
+  let body: BodyInit | undefined;
+
+  if (httpMethod === "POST") {
+    headers["Content-Type"] = "application/x-www-form-urlencoded";
+    const usp = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) {
+      if (v === undefined || v === null) continue;
+      usp.set(k, typeof v === "object" ? JSON.stringify(v) : String(v));
+    }
+    body = usp.toString();
+    if (csrf) {
+      const token = getCookie("csrf_token");
+      if (token) headers["X-Frappe-CSRF-Token"] = token;
+    }
+  } else {
+    for (const [k, v] of Object.entries(params)) {
+      if (v === undefined || v === null) continue;
+      url.searchParams.set(k, typeof v === "object" ? JSON.stringify(v) : String(v));
+    }
+  }
+
+  const res = await fetch(url.toString(), {
+    method: httpMethod,
+    headers,
+    body,
+    credentials: "include",
+  });
+
+  let data: any;
+  try {
+    data = await res.json();
+  } catch {
+    throw new Error(`API ${method} returned non-JSON (HTTP ${res.status})`);
+  }
+
+  if (!res.ok || (data && (data.exception || data.exc_type))) {
+    throwApiError(data);
+  }
+  return extractMessage(data) as T;
+}
+
+/* ------------------------------------------------------------------ */
+/* Types (mirror the vyapcart Frappe API response shapes)              */
+/* ------------------------------------------------------------------ */
+
+export interface Product {
+  name: string;
+  product_name: string;
+  vendor: string;
+  vendor_name?: string;
+  category: string;
+  price: number;
+  mrp: number;
+  stock_qty: number;
+  sku?: string;
+  status: string;
+  image?: string;
+}
+
+export interface ProductDetail extends Product {
+  description?: string;
+  vendor_name?: string;
+  attributes: { attr_name: string; attr_value: string }[];
+  images: { image: string; is_primary: number }[];
+}
+
+export interface Category {
+  name: string;
+  category_name: string;
+  image?: string;
+  description?: string;
+  parent_category?: string;
+  product_count: number;
+}
+
+export interface Address {
+  name: string;
+  label?: string;
+  full_name: string;
+  phone: string;
+  email?: string;
+  address: string;
+  city: string;
+  state?: string;
+  pincode: string;
+  is_default?: number | boolean;
+}
+
+export interface CartItemPrefs {
+  size?: string;
+  /** Selected colour / variant name (Meesho "Select Size & Variant"). */
+  variant?: string;
+  easyReturns?: "yes" | "no";
+  /** Effective unit price after the chosen preference (e.g. ₹87 for restricted returns). */
+  price?: number;
+  /** Effective MRP after the chosen preference. */
+  mrp?: number;
+}
+
+export interface CartItem {
+  product: ProductDetail | Product;
+  qty: number;
+  prefs?: CartItemPrefs;
+}
+
+export interface ShippingAddress {
+  full_name: string;
+  phone: string;
+  address: string;
+  city: string;
+  state: string;
+  pincode: string;
+  email?: string;
+}
+
+export interface OrderItem {
+  product: string;
+  item_name: string;
+  qty: number;
+  rate: number;
+  amount: number;
+  vendor?: string;
+  vendor_name?: string;
+  image?: string;
+}
+
+export interface VendorOrderSummary {
+  name: string;
+  vendor: string;
+  vendor_name?: string;
+  status: string;
+  subtotal: number;
+  commission_amount: number;
+  net_amount: number;
+  erpnext_sales_order?: string;
+}
+
+export interface OrderDetail {
+  name: string;
+  status: string;
+  payment_method: string;
+  payment_status: string;
+  subtotal: number;
+  shipping_charge: number;
+  discount: number;
+  grand_total: number;
+  creation: string;
+  shipping_address: ShippingAddress[];
+}
+
+/* ------------------------------------------------------------------ */
+/* Endpoint helpers                                                    */
+/* ------------------------------------------------------------------ */
+
+export const getCategories = () =>
+  api<{ categories: Category[] }>("vyapcart.api.get_categories");
+
+export const getProducts = (
+  params: {
+    category?: string;
+    search?: string;
+    limit?: number;
+    offset?: number;
+    min_price?: number;
+    max_price?: number;
+    sort?: "price_asc" | "price_desc" | "rating_desc";
+    vendor?: string;
+  } = {}
+) =>
+  api<{ products: Product[] }>("vyapcart.api.get_products", { params });
+
+export const getProduct = (product: string) =>
+  api<ProductDetail>("vyapcart.api.get_product", { params: { product } });
+
+/** Public store info for a vendor (name, product count, categories they sell in). */
+export const getVendor = (vendor: string) =>
+  api<{ vendor: { name: string; vendor_name: string; business_name?: string; product_count: number; categories: string[] } }>(
+    "vyapcart.api.get_vendor",
+    { params: { vendor } }
+  );
+
+export const placeOrder = (payload: Record<string, unknown>) =>
+  api<{ order: string; status: string; grand_total: number }>("vyapcart.api.place_order", {
+    method: "POST",
+    params: payload,
+  });
+
+/** Validate a promotion / coupon code for the current cart total. */
+export const validateCoupon = (code: string, order_total: number) =>
+  api<{
+    valid: boolean;
+    reason?: string;
+    code?: string;
+    discount?: number;
+    discount_type?: string;
+    discount_value?: number;
+    description?: string;
+  }>("vyapcart.api.validate_coupon", {
+    method: "POST",
+    params: { code, order_total },
+  });
+
+/** List coupons currently available for the cart total (selectable). */
+export const listAvailableCoupons = (order_total: number) =>
+  api<{ coupons: AvailableCoupon[] }>("vyapcart.api.list_available_coupons", {
+    method: "POST",
+    params: { order_total },
+  });
+
+export interface AvailableCoupon {
+  code: string;
+  description: string;
+  discount_type: string;
+  discount_value: number;
+  min_order_value?: number;
+  max_discount?: number;
+  valid_upto?: string;
+  discount: number;
+}
+
+/** Create a Razorpay Order server-side for a checkout (returns public key + order id). */
+export const createRazorpayOrder = (order: string, amount: number) =>
+  api<{
+    key_id: string;
+    order_id: string;
+    amount: number;
+    currency: string;
+    receipt: string;
+  }>("vyapcart.api.create_razorpay_order", {
+    method: "POST",
+    params: { order, amount },
+  });
+
+/** Create a Razorpay Order BEFORE any marketplace order exists (pay-first flow). */
+export const createRazorpayOrderForCheckout = (amount: number, receipt?: string) =>
+  api<{
+    key_id: string;
+    order_id: string;
+    amount: number;
+    currency: string;
+    receipt?: string;
+  }>("vyapcart.api.create_razorpay_order_for_checkout", {
+    method: "POST",
+    params: { amount, receipt },
+  });
+
+/** Verify a Razorpay payment signature server-side (records it in the ledger).
+ *  When `order` is null, the checkout payload is passed and the marketplace order
+ *  is created server-side ONLY after the signature verifies (pay-first flow). */
+export const verifyRazorpayPayment = (payload: {
+  order: string | null;
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+  items?: Record<string, unknown>[];
+  customer_name?: string;
+  customer_email?: string;
+  customer_phone?: string;
+  address_id?: string;
+  coupon_code?: string;
+  shipping_charge?: number;
+  discount?: number;
+}) =>
+  api<{ success: boolean; transaction: string; payment_id: string; order: string }>(
+    "vyapcart.api.verify_razorpay_payment",
+    {
+      method: "POST",
+      params: payload,
+    }
+  );
+
+/** Razorpay public key id (safe for the client). */
+export const getRazorpayPublicKey = () =>
+  api<{ key_id: string; enabled: boolean }>("vyapcart.api.get_razorpay_public_key");
+
+/** The customer's payment ledger (success + failed, with transaction ids). */
+export const getPaymentTransactions = () =>
+  api<{ payments: PaymentTransaction[] }>("vyapcart.api.get_payment_transactions");
+
+export interface PaymentTransaction {
+  name: string;
+  order: string;
+  method: string;
+  status: string;
+  amount: number;
+  date: string;
+  transaction_id?: string;
+  gateway?: string;
+  razorpay_payment_id?: string;
+  refunded?: boolean;
+  refund_amount?: number;
+  refund_request?: string;
+}
+
+/** Submit a vendor application from the public storefront. Never assigns a role server-side. */
+export const submitVendorApplication = (payload: Record<string, unknown>) =>
+  api<{ application: string; status: string }>("vyapcart.api.submit_vendor_application", {
+    method: "POST",
+    params: payload,
+  });
+
+export const getMyOrders = () => api<{ orders: OrderDetail[] }>("vyapcart.api.get_my_orders");
+
+export const getOrder = (order: string) =>
+  api<{ order: OrderDetail; items: OrderItem[]; vendor_orders: VendorOrderSummary[] }>("vyapcart.api.get_order", {
+    params: { order },
+  });
+
+/** Current logged-in user (Frappe). Returns the email string, or null for guest.
+ *  frappe.auth.get_logged_user returns `{ message: "email" }` when logged in and
+ *  throws PermissionError when a guest — both handled here. */
+export const getCurrentUser = async (): Promise<string | null> => {
+  try {
+    const res = await api<string>("frappe.auth.get_logged_user");
+    if (!res) return null;
+    if (typeof res === "string") return res === "Guest" ? null : res;
+    // Fallback: { message, user } shape
+    const anyRes = res as unknown as { user?: string; message?: string };
+    const u = anyRes.user ?? anyRes.message;
+    return u && u !== "Guest" ? u : null;
+  } catch {
+    return null;
+  }
+};
+
+/** Login via Frappe's native API (sets session cookie). */
+export const loginUser = (usr: string, pwd: string) =>
+  api<{ message: string }>("login", {
+    method: "POST",
+    params: { usr, pwd },
+  });
+
+/** Register a new store customer (auto-logs in). */
+export const registerCustomer = (payload: { email: string; full_name: string; phone?: string; password: string }) =>
+  api<{ message: string; email: string }>("vyapcart.api.register_customer", {
+    method: "POST",
+    params: payload,
+  });
+
+/** Log out the current user. */
+export const logoutUser = () => api("vyapcart.api.logout", { method: "POST" });
+
+/** Request an OTP for phone login. Returns the normalized phone + test flag.
+ *  In test mode `test_otp` carries the OTP value so the UI can auto-fill it. */
+export const sendOtp = (phone: string) =>
+  api<{ message: string; test: boolean; phone: string; test_otp?: string }>("vyapcart.api.send_otp", {
+    method: "POST",
+    params: { phone },
+  });
+
+/** Verify an OTP and log in (or create the account). */
+export const verifyOtpLogin = (phone: string, otp: string) =>
+  api<{ message: string; email: string; phone: string }>("vyapcart.api.verify_otp_login", {
+    method: "POST",
+    params: { phone, otp },
+  });
+
+/** Whether a User already exists for a phone (for UI hints). */
+export const otpLoginStatus = (phone: string) =>
+  api<{ exists: boolean; registered: boolean; phone: string }>("vyapcart.api.otp_login_status", {
+    method: "POST",
+    params: { phone },
+  });
+
+/** The current store customer's profile (own only). */
+export const getCustomerProfile = () =>
+  api<{ profile: { name: string | null; customer_name: string; email: string; phone?: string | null; profile_image?: string | null; user: string } | null }>(
+    "vyapcart.api.get_customer_profile"
+  );
+
+/** Update the current customer's own profile (name/email/phone/photo). */
+export const updateCustomerProfile = (data: { full_name?: string; email?: string; phone?: string; profile_image?: string }) =>
+  api<{ profile: { name: string; customer_name: string; email: string; phone?: string; profile_image?: string } }>(
+    "vyapcart.api.update_customer_profile",
+    { method: "POST", params: data }
+  );
+
+/* ------------------------------------------------------------------ */
+/* Bank & UPI details (profile page)                                   */
+/* ------------------------------------------------------------------ */
+
+export interface BankDetail {
+  name: string;
+  account_holder: string;
+  bank_name: string;
+  account_number: string;
+  ifsc_code?: string;
+  upi_id?: string;
+  is_default?: number | boolean;
+}
+
+/** The current customer's bank/UPI details (own only). */
+export const getBankDetails = () =>
+  api<{ details: BankDetail[] }>("vyapcart.api.get_bank_details");
+
+/** Create or update a bank/UPI detail. */
+export const saveBankDetail = (data: Partial<BankDetail> & { is_default?: boolean }) =>
+  api<{ detail: BankDetail; details: BankDetail[] }>("vyapcart.api.save_bank_detail", {
+    method: "POST",
+    params: data,
+  });
+
+/** Delete a bank/UPI detail. */
+export const deleteBankDetail = (name: string) =>
+  api<{ deleted: boolean; details: BankDetail[] }>("vyapcart.api.delete_bank_detail", {
+    method: "POST",
+    params: { name },
+  });
+
+/** Mark one bank/UPI detail as the default. */
+export const setDefaultBank = (name: string) =>
+  api<{ default: string; details: BankDetail[] }>("vyapcart.api.set_default_bank", {
+    method: "POST",
+    params: { name },
+  });
+
+/* ------------------------------------------------------------------ */
+/* Payment & refund history                                            */
+/* ------------------------------------------------------------------ */
+
+export interface PaymentHistoryItem {
+  type: "payment" | "refund";
+  order: string;
+  method: string;
+  status: string;
+  amount: number;
+  date: string;
+  order_status: string;
+  request?: string;
+  transaction_id?: string;
+  gateway?: string;
+  razorpay_payment_id?: string;
+  refunded?: boolean;
+  refund_amount?: number;
+  refund_request?: string;
+}
+
+/** The current customer's payment history (own only). */
+export const getPaymentHistory = () =>
+  api<{ payments: PaymentHistoryItem[] }>("vyapcart.api.get_payment_history");
+
+/** The current customer's saved addresses (own only). */
+export const getCustomerAddresses = () =>
+  api<{ addresses: Address[] }>("vyapcart.api.get_customer_addresses");
+
+/** The current customer's default address (own only), or null. */
+export const getDefaultAddress = () =>
+  api<{ address: Address | null }>("vyapcart.api.get_default_address");
+
+/** Create or update a customer address. */
+export const saveCustomerAddress = (data: Partial<Address> & { is_default?: boolean }) =>
+  api<{ address: Address }>("vyapcart.api.save_customer_address", {
+    method: "POST",
+    params: data,
+  });
+
+/** Delete a customer address. */
+export const deleteCustomerAddress = (name: string) =>
+  api<{ deleted: boolean }>("vyapcart.api.delete_customer_address", {
+    method: "POST",
+    params: { name },
+  });
+
+/** Mark one of the customer's addresses as the default. */
+export const setDefaultAddress = (name: string) =>
+  api<{ default: string }>("vyapcart.api.set_default_address", {
+    method: "POST",
+    params: { name },
+  });
+
+/** Resolve a Frappe /files/... path. Same-origin relative paths are proxied by
+ *  Next.js rewrites to the env-injected backend host. */
+export function resolveFileUrl(path?: string): string {
+  if (!path) return "";
+  if (/^https?:\/\//i.test(path)) return path;
+  if (path.startsWith("/")) return path;
+  return `/${path}`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Wishlist (Meesho-style)                                             */
+/* ------------------------------------------------------------------ */
+
+export interface WishlistItem {
+  name: string;
+  product: string;
+  product_name: string;
+  price: number;
+  mrp: number;
+  image?: string;
+  creation: string;
+}
+
+/** The current customer's wishlist items (own only). */
+export const getWishlist = () =>
+  api<{ items: WishlistItem[]; count: number }>("vyapcart.api.get_wishlist");
+
+/** Toggle a product in the wishlist (add if absent, remove if present). */
+export const toggleWishlist = (product: string) =>
+  api<{ added: boolean; product: string; count: number }>("vyapcart.api.toggle_wishlist", {
+    method: "POST",
+    params: { product },
+  });
+
+/** Remove a product from the wishlist (explicit). */
+export const removeFromWishlist = (product: string) =>
+  api<{ removed: boolean; count: number }>("vyapcart.api.remove_from_wishlist", {
+    method: "POST",
+    params: { product },
+  });
+
+/** The set of product names currently in the wishlist (for tile state). */
+export const getWishlistNames = () =>
+  api<{ names: string[] }>("vyapcart.api.get_wishlist_names");
+
+/* ------------------------------------------------------------------ */
+/* Followed shops (customers follow vendor stores)                     */
+/* ------------------------------------------------------------------ */
+
+export interface FollowedShop {
+  name: string;
+  vendor: string;
+  vendor_name: string;
+  creation: string;
+}
+
+/** The vendors the current customer follows (own only). */
+export const getFollowedShops = () =>
+  api<{ shops: FollowedShop[]; count: number }>("vyapcart.api.get_followed_shops");
+
+/** Toggle follow a shop (add if absent, remove if present). */
+export const toggleFollowShop = (vendor: string) =>
+  api<{ added: boolean; vendor: string; count: number }>("vyapcart.api.toggle_follow_shop", {
+    method: "POST",
+    params: { vendor },
+  });
+
+/** Unfollow a shop (explicit). */
+export const unfollowShop = (vendor: string) =>
+  api<{ removed: boolean; count: number }>("vyapcart.api.unfollow_shop", {
+    method: "POST",
+    params: { vendor },
+  });
+
+/** The set of vendor names the customer follows (for button state). */
+export const getFollowedShopNames = () =>
+  api<{ names: string[] }>("vyapcart.api.get_followed_shop_names");
+
+/* ------------------------------------------------------------------ */
+/* Product ratings (customers rate ordered products)                   */
+/* ------------------------------------------------------------------ */
+
+export interface MyRating {
+  rating: number;
+  review?: string;
+}
+
+export interface RatingSummary {
+  avg: number;
+  count: number;
+}
+
+/** Rate an ordered product (1-5 stars). Backend validates the product was ordered. */
+export const rateProduct = (product: string, rating: number, review?: string, order?: string) =>
+  api<{ success: boolean; rating: number }>("vyapcart.api.rate_product", {
+    method: "POST",
+    params: { product, rating, review: review || "", order: order || "" },
+  });
+
+/** The current customer's ratings, keyed by product (own only). */
+export const getMyRatings = (products?: string[]) =>
+  api<{ ratings: Record<string, MyRating> }>("vyapcart.api.get_my_ratings", {
+    params: products && products.length ? { products: JSON.stringify(products) } : {},
+  });
+
+/** Public aggregate rating for a product. */
+export const getProductRatingSummary = (product: string) =>
+  api<RatingSummary & { ratings: { rating: string }[] }>("vyapcart.api.get_product_rating_summary", {
+    params: { product },
+  });
+
+export interface ProductReview {
+  name: string;
+  customer: string;
+  reviewer: string;
+  rating: number;
+  review: string;
+  creation: string;
+  date: string;
+}
+
+/** Public paginated list of all reviews for a product. */
+export const getProductReviews = (product: string, limit = 10, offset = 0) =>
+  api<{ reviews: ProductReview[]; total: number; limit: number; offset: number }>(
+    "vyapcart.api.get_product_reviews",
+    { params: { product, limit, offset } },
+  );
+
+export interface ReturnRequest {
+  name: string;
+  order: string;
+  request_type: "Return" | "Replace";
+  status: string;
+  reason: string;
+  refund_amount: number;
+  creation: string;
+  date: string;
+}
+
+/** Create a Return/Replace request for an order. */
+export const createReturnRequest = (order: string, requestType: string, reason: string, items: { product: string; qty: number }[]) =>
+  api<{ success: boolean; name: string; refund_amount: number }>("vyapcart.api.create_return_request", {
+    method: "POST",
+    params: { order, request_type: requestType, reason, items: JSON.stringify(items) },
+  });
+
+/** The customer's return/replace requests (own only). */
+export const getReturnRequests = (order?: string) =>
+  api<{ requests: ReturnRequest[] }>("vyapcart.api.get_return_requests", {
+    params: order ? { order } : {},
+  });

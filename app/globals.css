@@ -1,0 +1,124 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #212121;
+  /* MrsDeal brand palette — purple theme */
+  --meesho-pink: #7d58ba;
+  --meesho-pink-bright: #8a63c9;
+  --meesho-pink-light: #f0e9fb;
+  --meesho-slate: #414154;
+  --meesho-teal: #5aabc2;
+  --meesho-green: #026127;
+  --meesho-green-bright: #17a34a;
+  --meesho-red: #7d58ba;
+  --meesho-purple: #7d58ba;
+  --meesho-cream: #dbd1b9;
+  --meesho-lavender: #e7e0fc;
+  --meesho-yellow: #f8b500;
+  --meesho-orange: #f97316;
+  --meesho-border: #e5e5e5;
+  --meesho-surface: #f7f7f7;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --color-meesho-pink: var(--meesho-pink);
+  --color-meesho-pink-bright: var(--meesho-pink-bright);
+  --color-meesho-pink-light: var(--meesho-pink-light);
+  --color-meesho-slate: var(--meesho-slate);
+  --color-meesho-teal: var(--meesho-teal);
+  --color-meesho-green: var(--meesho-green);
+  --color-meesho-green-bright: var(--meesho-green-bright);
+  --color-meesho-red: var(--meesho-red);
+  --color-meesho-purple: var(--meesho-purple);
+  --color-meesho-cream: var(--meesho-cream);
+  --color-meesho-lavender: var(--meesho-lavender);
+  --color-meesho-yellow: var(--meesho-yellow);
+  --color-meesho-orange: var(--meesho-orange);
+  --color-meesho-border: var(--meesho-border);
+  --color-meesho-surface: var(--meesho-surface);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Hide scrollbar utility for category strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Meesho-style rating badge */
+.meesho-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: #026127;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 5px;
+  border-radius: 4px;
+  line-height: 1.2;
+}
+
+@keyframes meesho-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.fade-up {
+  animation: meesho-fade-up 0.35s ease both;
+}
+
+@keyframes meesho-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+.slide-in {
+  animation: meesho-slide-in 0.25s ease both;
+}
+
+@keyframes meesho-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.pop-in {
+  animation: meesho-pop 0.25s ease both;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
