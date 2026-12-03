@@ -4,9 +4,12 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { formatINR } from "@/lib/format";
+import { useStorefrontBrand } from "@/lib/storefront-brand";
 
 function SuccessContent() {
   const sp = useSearchParams();
+  const { config } = useStorefrontBrand();
+  const brandName = config.brand_name || "Vyapkart";
   const order = sp.get("order") || "";
   const pub = sp.get("pub") || "";
   const total = sp.get("total") || "0";
@@ -19,7 +22,7 @@ function SuccessContent() {
         </svg>
       </div>
       <h1 className="text-2xl font-bold text-gray-900 mb-2">Order placed successfully!</h1>
-      <p className="text-gray-500 mb-1">Thank you for shopping with MrsDeal.</p>
+      <p className="text-gray-500 mb-1">Thank you for shopping with {brandName}.</p>
       <p className="text-sm text-gray-600 mb-6">
         Order <span className="font-semibold text-gray-900">{pub || order}</span> · Total{" "}
         <span className="font-semibold text-gray-900">{formatINR(total)}</span>

@@ -4,10 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { getProduct, getProductRatingSummary, getProductReviews, resolveFileUrl, type ProductReview } from "@/lib/api";
+import { useStorefrontBrand } from "@/lib/storefront-brand";
 
 export default function AllReviewsPage() {
   const params = useParams<{ name: string }>();
   const name = params.name;
+  const { config } = useStorefrontBrand();
+  const brandName = config.brand_name || "Vyapkart";
 
   const [product, setProduct] = useState<any>(null);
   const [summary, setSummary] = useState<{ avg: number; count: number } | null>(null);
@@ -162,7 +165,7 @@ export default function AllReviewsPage() {
                 ) : (
                   <p className="text-[13px] text-gray-400 mt-1.5 italic">No written review.</p>
                 )}
-                <div className="text-[11px] text-gray-500 mt-1.5">- MrsDeal Verified Buyer</div>
+                <div className="text-[11px] text-gray-500 mt-1.5">- {brandName} Verified Buyer</div>
               </div>
             ))}
           </div>

@@ -4,9 +4,12 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getFollowedShops, unfollowShop, type FollowedShop } from "@/lib/api";
+import { useStorefrontBrand } from "@/lib/storefront-brand";
 
 export default function FollowedShopsPage() {
   const router = useRouter();
+  const { config } = useStorefrontBrand();
+  const brandName = config.brand_name || "Vyapkart";
   const [shops, setShops] = useState<FollowedShop[]>([]);
   const [loading, setLoading] = useState(true);
   const [loggedIn, setLoggedIn] = useState(false);
@@ -76,7 +79,7 @@ export default function FollowedShopsPage() {
                 </div>
                 <div className="min-w-0">
                   <div className="text-sm font-semibold text-gray-900 truncate">{s.vendor_name || s.vendor}</div>
-                  <div className="text-xs text-gray-500">MrsDeal Seller</div>
+                  <div className="text-xs text-gray-500">{brandName} Seller</div>
                 </div>
               </Link>
               <button

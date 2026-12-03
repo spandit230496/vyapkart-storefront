@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useCart } from "@/lib/cart-context";
+import { useStorefrontBrand } from "@/lib/storefront-brand";
 import {
   placeOrder,
   resolveFileUrl,
@@ -53,6 +54,8 @@ function loadRazorpayScript(): Promise<boolean> {
 export default function CheckoutPage() {
   const { items, count, subtotal, mrpTotal, discount, clear, patchProduct, isReady } = useCart();
   const router = useRouter();
+  const { config } = useStorefrontBrand();
+  const brandName = config.brand_name || "Vyapkart";
   const [method, setMethod] = useState("COD");
 
   // Backfill missing product images (same as cart): items added from the
@@ -266,7 +269,7 @@ export default function CheckoutPage() {
         key: orderResp.key_id,
         amount: orderResp.amount,
         currency: orderResp.currency,
-        name: "MrsDeal",
+        name: brandName,
         description: `Order payment`,
         order_id: orderResp.order_id,
         handler: async (response: any) => {

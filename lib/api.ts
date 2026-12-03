@@ -1,5 +1,5 @@
 /**
- * MrsDeal storefront API client.
+ * Vyapkart storefront API client.
  *
  * The backend is the Frappe bench serving the `vyapcart` app. The API host is
  * injected from the environment via NEXT_PUBLIC_API_URL and used by Next.js

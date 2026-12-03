@@ -1,14 +1,17 @@
 "use client";
 
 import InfoPage from "@/components/InfoPage";
+import { useStorefrontBrand } from "@/lib/storefront-brand";
 
 export default function LegalPage() {
+  const { config } = useStorefrontBrand();
+  const brandName = config.brand_name || "Vyapkart";
   return (
     <InfoPage title="Legal and Policies" icon="📜">
       <div className="space-y-3">
         <div>
           <h2 className="font-semibold text-gray-800 mb-1">Terms of Service</h2>
-          <p>By using MrsDeal you agree to purchase products from independent sellers. Products are sold by the listed seller, not MrsDeal. Prices include applicable taxes unless stated otherwise.</p>
+          <p>By using {brandName} you agree to purchase products from independent sellers. Products are sold by the listed seller, not {brandName}. Prices include applicable taxes unless stated otherwise.</p>
         </div>
         <div>
           <h2 className="font-semibold text-gray-800 mb-1">Privacy Policy</h2>
@@ -20,7 +23,7 @@ export default function LegalPage() {
         </div>
         <div>
           <h2 className="font-semibold text-gray-800 mb-1">Seller Terms</h2>
-          <p>Sellers list products, fulfill orders, and receive payouts through the MrsDeal Vendor Portal. MrsDeal charges a commission on each fulfilled sale.</p>
+          <p>Sellers list products, fulfill orders, and receive payouts through the {brandName} Vendor Portal. {brandName} charges a commission on each fulfilled sale.</p>
         </div>
       </div>
     </InfoPage>

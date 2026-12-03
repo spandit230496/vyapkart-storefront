@@ -6,6 +6,7 @@ import Link from "next/link";
 import { getProduct, getProducts, getDefaultAddress, getProductRatingSummary, resolveFileUrl, type ProductDetail, type Product, type Address } from "@/lib/api";
 import { useCart } from "@/lib/cart-context";
 import { useWishlist } from "@/lib/wishlist-context";
+import { useStorefrontBrand } from "@/lib/storefront-brand";
 import { formatINR, ratingFor } from "@/lib/format";
 import RichText from "@/components/RichText";
 
@@ -71,6 +72,8 @@ export default function ProductPage() {
   const router = useRouter();
   const { addItem } = useCart();
   const { isWishlisted, toggle, loggedIn, ready } = useWishlist();
+  const { config } = useStorefrontBrand();
+  const brandName = config.brand_name || "Vyapkart";
   const [product, setProduct] = useState<ProductDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -361,7 +364,7 @@ export default function ProductPage() {
         <div className="flex items-center gap-2 mt-3">
           <span className="meesho-rating">{rating} <span className="text-[9px]">★</span></span>
           <span className="text-xs text-gray-600">({reviews?.total?.toLocaleString("en-IN")})</span>
-          <span className="text-xs text-gray-500 ml-2">MrsDeal Assured</span>
+          <span className="text-xs text-gray-500 ml-2">{brandName} Assured</span>
         </div>
 
         {/* Select Size */}
@@ -451,7 +454,7 @@ export default function ProductPage() {
                 <span className="text-[11px] text-gray-400 ml-auto">Posted on {new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>
               </div>
               <p className="text-[13px] text-gray-700 mt-1.5">Very good product and really good value for the money.</p>
-              <p className="text-[11px] text-gray-500 mt-1">- MrsDeal Verified Buyer</p>
+              <p className="text-[11px] text-gray-500 mt-1">- {brandName} Verified Buyer</p>
               <div className="flex items-center gap-1 text-[11px] text-gray-500 mt-1">
                 <span>👍</span> Helpful (74)
               </div>

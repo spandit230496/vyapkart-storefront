@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { submitVendorApplication } from "@/lib/api";
+import { useStorefrontBrand } from "@/lib/storefront-brand";
 
 const BUSINESS_TYPES = ["Sole Proprietor", "Partnership", "Private Limited", "Limited Liability Partnership", "Public Limited", "Other"];
 
@@ -16,6 +17,8 @@ const sectionTitle = "text-sm font-bold text-gray-900 mb-3 flex items-center gap
 
 export default function BecomeSellerPage() {
   const router = useRouter();
+  const { config } = useStorefrontBrand();
+  const brandName = config.brand_name || "Vyapkart";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ application: string; status: string } | null>(null);
@@ -122,7 +125,7 @@ export default function BecomeSellerPage() {
     <div className="max-w-2xl mx-auto px-4 py-8">
       {/* Hero */}
       <div className="rounded-xl bg-gradient-to-r from-meesho-pink to-meesho-pink-bright text-white p-6 mb-6">
-        <h1 className="text-2xl font-extrabold mb-1">Become a Seller on MrsDeal</h1>
+        <h1 className="text-2xl font-extrabold mb-1">Become a Seller on {brandName}</h1>
         <p className="text-sm opacity-90">Reach lakhs of customers. Low commission. Easy payouts.</p>
       </div>
 

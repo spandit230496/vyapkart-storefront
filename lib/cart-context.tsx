@@ -11,8 +11,8 @@ import {
 } from "react";
 import type { CartItem, CartItemPrefs, Product } from "@/lib/api";
 
-const STORAGE_KEY = "mrsdeal_cart_v1";
-const LEGACY_STORAGE_KEY = "vyapkart_cart_v1";
+const STORAGE_KEY = "vyapkart_cart_v1";
+const LEGACY_STORAGE_KEY = "mrsdeal_cart_v1";
 
 interface CartContextValue {
   items: CartItem[];

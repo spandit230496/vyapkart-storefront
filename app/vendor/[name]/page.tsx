@@ -6,10 +6,13 @@ import Link from "next/link";
 import { getVendor, getProducts, getCurrentUser, getFollowedShopNames, toggleFollowShop, getVendorRatingSummary, getVendorReviews, resolveFileUrl, type Product, type ProductReview } from "@/lib/api";
 import ProductCard from "@/components/ProductCard";
 import StarRating from "@/components/StarRating";
+import { useStorefrontBrand } from "@/lib/storefront-brand";
 
 export default function VendorStorePage() {
   const params = useParams<{ name: string }>();
   const router = useRouter();
+  const { config } = useStorefrontBrand();
+  const brandName = config.brand_name || "Vyapkart";
   const [vendor, setVendor] = useState<{
     name: string;
     vendor_name: string;
@@ -165,7 +168,7 @@ export default function VendorStorePage() {
           <div className="min-w-0">
             <h1 className="text-base font-bold text-gray-900 truncate">{vendor.vendor_name}</h1>
             <p className="text-xs text-gray-500">
-              {vendor.product_count} product{vendor.product_count === 1 ? "" : "s"} · MrsDeal Seller
+              {vendor.product_count} product{vendor.product_count === 1 ? "" : "s"} · {brandName} Seller
             </p>
             {(ratingSummary?.count || 0) > 0 ? (
               <button

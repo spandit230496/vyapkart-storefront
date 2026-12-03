@@ -4,6 +4,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { getCurrentUser, sendOtp, verifyOtpLogin, logoutUser, getCustomerProfile, resolveFileUrl, resetCsrfToken } from "@/lib/api";
+import { useStorefrontBrand } from "@/lib/storefront-brand";
 
 export default function AccountPage() {
   return (
@@ -17,6 +18,8 @@ function AccountContent() {
   const router = useRouter();
   const params = useSearchParams();
   const next = params.get("next") || "/account";
+  const { config } = useStorefrontBrand();
+  const brandName = config.brand_name || "Vyapkart";
   const [user, setUser] = useState<string | null>(null);
   const [profile, setProfile] = useState<{ customer_name: string; phone?: string | null; profile_image?: string | null } | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -107,7 +110,7 @@ function AccountContent() {
         setOtp(res.test_otp);
         setTestOtp("Test mode — OTP auto-filled (not sent via real SMS).");
       } else if (res.test) {
-        setTestOtp("Test mode — check the MrsDeal server log (Error Log) for the OTP.");
+        setTestOtp("Test mode — check the server log (Error Log) for the OTP.");
       }
       setStep("otp");
       startCooldown(30);
@@ -233,7 +236,7 @@ function AccountContent() {
             <MenuRow icon="🎁" label="Refer & Earn" href="/refer" />
             <MenuRow icon="🏢" label="Become a Supplier" href="/become-a-seller" badge="New" />
             <MenuRow icon="⚙️" label="Settings" href="/settings" />
-            <MenuRow icon="⭐" label="Rate MrsDeal" href="/rate" />
+            <MenuRow icon="⭐" label={`Rate ${brandName}`} href="/rate" />
             <MenuRow icon="📜" label="Legal and Policies" href="/legal" />
             <MenuRow icon="🚪" label="Logout" onClick={() => setConfirmLogout(true)} danger />
           </Section>
@@ -323,7 +326,7 @@ function AccountContent() {
           )}
 
           <p className="text-[11px] text-gray-400 mt-5 text-center">
-            By continuing you agree to MrsDeal&apos;s Terms & Privacy Policy.
+            By continuing you agree to {brandName}&apos;s Terms &amp; Privacy Policy.
           </p>
         </div>
       )}
@@ -334,7 +337,7 @@ function AccountContent() {
           <div className="bg-white rounded-2xl p-5 w-full max-w-sm text-center" onClick={(e) => e.stopPropagation()}>
             <div className="text-4xl mb-2">🚪</div>
             <h3 className="font-bold text-gray-900 mb-1">Log out?</h3>
-            <p className="text-[13px] text-gray-500 mb-4">You will be logged out of MrsDeal on this device.</p>
+            <p className="text-[13px] text-gray-500 mb-4">You will be logged out of {brandName} on this device.</p>
             <div className="flex gap-2">
               <button type="button" onClick={() => setConfirmLogout(false)} className="flex-1 py-2.5 rounded-md border border-gray-200 text-gray-700 text-sm font-semibold">
                 Cancel
