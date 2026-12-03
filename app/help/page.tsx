@@ -124,14 +124,6 @@ export default function HelpPage() {
               <div className="text-xs text-gray-500 mt-0.5">{supportEmail}</div>
             </a>
           )}
-          <Link
-            href="/refer"
-            className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 flex flex-col items-center text-center"
-          >
-            <div className="text-2xl mb-1">🎁</div>
-            <div className="text-sm font-semibold text-gray-900">Refer &amp; Earn</div>
-            <div className="text-xs text-gray-500 mt-0.5">Share &amp; get rewards</div>
-          </Link>
         </div>
 
         {/* Help center URL */}

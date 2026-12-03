@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { getReferralInfo, getStorefrontConfig, type ReferralInfo } from "@/lib/api";
+import { getCurrentUser, getReferralInfo, getStorefrontConfig, type ReferralInfo } from "@/lib/api";
 
 function shareLink(code: string): string {
   // Same-origin share URL with the referral code in ?ref=.
@@ -21,6 +21,17 @@ export default function ReferPage() {
   useEffect(() => {
     let alive = true;
     (async () => {
+      // Authoritative auth check FIRST: if the session is a guest, show the
+      // login CTA. This avoids a race where getReferralInfo fires before the
+      // session cookie settles right after login and 403s, falsely showing
+      // "log in to share your referral link" to a signed-in user.
+      const user = await getCurrentUser();
+      if (!alive) return;
+      if (!user) {
+        setNotLoggedIn(true);
+        setLoading(false);
+        return;
+      }
       try {
         const [i, c] = await Promise.all([
           getReferralInfo(),
@@ -31,7 +42,6 @@ export default function ReferPage() {
         setConfig(c ? { brand_name: c.brand_name } : null);
       } catch (e: any) {
         if (!alive) return;
-        // A not-logged-in guest gets a PermissionError — show the login CTA.
         const msg = e?.message || "";
         const excType = e?.exc_type || "";
         if (
