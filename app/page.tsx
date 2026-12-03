@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { getCategories, getProducts, getDefaultAddress, resolveFileUrl, type Category, type Product, type Address } from "@/lib/api";
 import ProductGrid from "@/components/ProductGrid";
+import OffersBanner from "@/components/OffersBanner";
+import WholesaleVendors from "@/components/WholesaleVendors";
 
 const BANNERS = [
   { title: "Free Delivery", subtitle: "On all orders", bg: "bg-red-50", iconBg: "#7d58ba", emoji: "🚚" },
@@ -120,6 +122,9 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* Dynamic offers carousel (Vyapkart Settings → Storefront Branding) */}
+      <OffersBanner />
+
       {/* Delivering to — Meesho exact design: red pin, grey label, bold address, red Change */}
       {deliverTo && (
         <section className="max-w-6xl mx-auto px-3 lg:px-6 mt-3">
@@ -158,6 +163,9 @@ export default function HomePage() {
           ))}
         </div>
       </section>
+
+      {/* Homepage wholesale vendors section (Vyapkart Settings → Storefront Branding) */}
+      <WholesaleVendors />
 
       {/* Product grid */}
       <section className="max-w-6xl mx-auto px-3 lg:px-6 mt-6">

@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { getVendor, getProducts, getCurrentUser, getFollowedShopNames, toggleFollowShop, type Product } from "@/lib/api";
+import { getVendor, getProducts, getCurrentUser, getFollowedShopNames, toggleFollowShop, getVendorRatingSummary, getVendorReviews, resolveFileUrl, type Product, type ProductReview } from "@/lib/api";
 import ProductCard from "@/components/ProductCard";
+import StarRating from "@/components/StarRating";
 
 export default function VendorStorePage() {
   const params = useParams<{ name: string }>();
@@ -13,6 +14,9 @@ export default function VendorStorePage() {
     name: string;
     vendor_name: string;
     business_name?: string;
+    profile_image?: string | null;
+    rating?: number | null;
+    rating_count?: number | null;
     product_count: number;
     categories: string[];
   } | null>(null);
@@ -20,6 +24,10 @@ export default function VendorStorePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeCategory, setActiveCategory] = useState<string>("");
+  // Seller rating + reviews.
+  const [ratingSummary, setRatingSummary] = useState<{ avg: number; count: number } | null>(null);
+  const [reviews, setReviews] = useState<ProductReview[]>([]);
+  const [reviewsOpen, setReviewsOpen] = useState(false);
   // Follow-shop state.
   const [following, setFollowing] = useState(false);
   const [followBusy, setFollowBusy] = useState(false);
@@ -36,6 +44,19 @@ export default function VendorStorePage() {
       .then(async (res) => {
         if (!alive) return;
         setVendor(res.vendor);
+        // Seller rating + reviews (public).
+        try {
+          const rsum = await getVendorRatingSummary(res.vendor.name);
+          if (alive) setRatingSummary({ avg: rsum.avg, count: rsum.count });
+        } catch {
+          /* rating is optional */
+        }
+        try {
+          const revs = await getVendorReviews(res.vendor.name, 5, 0);
+          if (alive) setReviews(revs.reviews || []);
+        } catch {
+          /* reviews optional */
+        }
         // Follow state (only if logged in).
         try {
           const user = await getCurrentUser();
@@ -133,14 +154,32 @@ export default function VendorStorePage() {
       {/* Seller header */}
       <div className="px-3 md:px-5 py-4 bg-white border-b border-gray-100">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-full bg-meesho-pink text-white flex items-center justify-center text-lg font-bold shrink-0">
-            {(vendor.vendor_name || "S").charAt(0).toUpperCase()}
-          </div>
+          {vendor.profile_image ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={resolveFileUrl(vendor.profile_image)} alt={vendor.vendor_name} className="w-12 h-12 rounded-full object-cover shrink-0 bg-gray-100" />
+          ) : (
+            <div className="w-12 h-12 rounded-full bg-meesho-pink text-white flex items-center justify-center text-lg font-bold shrink-0">
+              {(vendor.vendor_name || "S").charAt(0).toUpperCase()}
+            </div>
+          )}
           <div className="min-w-0">
             <h1 className="text-base font-bold text-gray-900 truncate">{vendor.vendor_name}</h1>
             <p className="text-xs text-gray-500">
               {vendor.product_count} product{vendor.product_count === 1 ? "" : "s"} · MrsDeal Seller
             </p>
+            {(ratingSummary?.count || 0) > 0 ? (
+              <button
+                type="button"
+                onClick={() => setReviewsOpen((o) => !o)}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-gray-800 mt-0.5 hover:underline"
+              >
+                <StarRating value={ratingSummary!.avg} size={12} disabled />
+                <span className="text-meesho-pink">{ratingSummary!.avg.toFixed(1)}</span>
+                <span className="text-gray-400 font-normal">({ratingSummary!.count} rating{ratingSummary!.count === 1 ? "" : "s"})</span>
+              </button>
+            ) : (
+              <p className="text-xs text-gray-400 mt-0.5">No ratings yet</p>
+            )}
           </div>
           <div className="ml-auto flex flex-col items-end gap-1.5">
             <span className="text-[11px] font-semibold text-meesho-green bg-meesho-surface px-2 py-1 rounded">
@@ -187,6 +226,32 @@ export default function VendorStorePage() {
               {cat}
             </button>
           ))}
+        </div>
+      )}
+
+      {/* Seller reviews (collapsible) */}
+      {reviewsOpen && (
+        <div className="px-3 md:px-5 py-3 bg-white border-b border-gray-100">
+          <h3 className="text-sm font-bold text-gray-900 mb-2">Seller Reviews</h3>
+          {reviews.length > 0 ? (
+            <div className="space-y-3">
+              {reviews.map((r) => (
+                <div key={r.name} className="border-b border-gray-50 pb-2 last:border-0 last:pb-0">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[13px] font-semibold text-gray-800">{r.reviewer}</span>
+                    <span className="text-[11px] text-gray-400">{r.date}</span>
+                  </div>
+                  <div className="flex items-center gap-1 mt-0.5">
+                    <StarRating value={r.rating} size={12} disabled />
+                    <span className="text-[11px] text-gray-500">{r.rating}/5</span>
+                  </div>
+                  {r.review && <p className="text-[12px] text-gray-600 mt-1">{r.review}</p>}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-[13px] text-gray-400">No reviews yet. Buy from this seller and rate your experience.</p>
+          )}
         </div>
       )}
 

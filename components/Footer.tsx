@@ -1,15 +1,19 @@
+"use client";
+
 import Link from "next/link";
+import { useStorefrontBrand } from "@/lib/storefront-brand";
 
 export default function Footer() {
+  const { config } = useStorefrontBrand();
+  const brandName = config.brand_name || "Vyapkart";
+  const tagline = config.brand_tagline || "India's multi-vendor marketplace. Buy from trusted sellers, get doorstep delivery.";
   return (
     <footer className="hidden md:block bg-meesho-slate text-white mt-10">
       <div className="max-w-6xl mx-auto px-6 py-10 grid grid-cols-4 gap-8 text-sm">
         <div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/mrsdeal-logo.png" alt="MrsDeal" className="h-12 w-auto mb-3" />
-          <p className="text-gray-300 leading-relaxed">
-            India&apos;s multi-vendor marketplace. Buy from trusted sellers, get doorstep delivery.
-          </p>
+          <img src={config.brand_logo || "/vyapkart-logo-tight.png"} alt={brandName} className="w-[160px] h-auto mb-3" />
+          <p className="text-gray-300 leading-relaxed">{tagline}</p>
         </div>
         <div>
           <h4 className="font-semibold mb-3 text-white">Shop</h4>
@@ -41,7 +45,7 @@ export default function Footer() {
         </div>
       </div>
       <div className="border-t border-white/10 py-4 text-center text-xs text-gray-400">
-        © 2026 MrsDeal. All rights reserved.
+        © 2026 {brandName}. All rights reserved.
       </div>
     </footer>
   );

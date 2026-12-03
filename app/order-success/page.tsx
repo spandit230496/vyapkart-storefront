@@ -8,6 +8,7 @@ import { formatINR } from "@/lib/format";
 function SuccessContent() {
   const sp = useSearchParams();
   const order = sp.get("order") || "";
+  const pub = sp.get("pub") || "";
   const total = sp.get("total") || "0";
 
   return (
@@ -20,9 +21,14 @@ function SuccessContent() {
       <h1 className="text-2xl font-bold text-gray-900 mb-2">Order placed successfully!</h1>
       <p className="text-gray-500 mb-1">Thank you for shopping with MrsDeal.</p>
       <p className="text-sm text-gray-600 mb-6">
-        Order <span className="font-semibold text-gray-900">{order}</span> · Total{" "}
+        Order <span className="font-semibold text-gray-900">{pub || order}</span> · Total{" "}
         <span className="font-semibold text-gray-900">{formatINR(total)}</span>
       </p>
+      {pub && (
+        <p className="text-[11px] text-gray-400 mb-6 font-mono">
+          Internal order ID: {order}
+        </p>
+      )}
       <div className="flex gap-3 justify-center">
         <Link href="/orders" className="px-6 py-3 rounded-md font-semibold bg-meesho-pink text-white hover:bg-meesho-pink-bright">
           View My Orders

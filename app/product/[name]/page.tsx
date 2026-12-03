@@ -350,7 +350,7 @@ export default function ProductPage() {
           {discount > 0 && <span className="text-sm font-semibold text-meesho-green">{discount}% off</span>}
           <span className="text-gray-400"><InfoIcon /></span>
         </div>
-
+ 
         {/* UPI Offer */}
         <div className="mt-3 bg-meesho-surface rounded-md px-3 py-2 flex items-center gap-2 text-[13px]">
           <span className="text-base">🇮🇳</span>

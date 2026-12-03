@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { getCustomerProfile, updateCustomerProfile, resolveFileUrl, type Address } from "@/lib/api";
+import { getCustomerProfile, updateCustomerProfile, resolveFileUrl, fetchCsrfToken, type Address } from "@/lib/api";
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -46,21 +46,33 @@ export default function ProfilePage() {
     setError(null);
     setMsg("Uploading photo…");
     try {
-      // Upload to Frappe's /files via the file upload endpoint.
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("is_private", "0");
-      const res = await fetch("/api/method/upload_file", {
+      // Upload via the storage-agnostic upload_customer_image API, which routes
+      // through the configured backend (Cloudinary → vyapkart/customer_image)
+      // and attaches the File record so Frappe's cleanup never deletes it.
+      // Send the file as a base64 data-URL (reliable for Frappe whitelisted APIs).
+      const filedata = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = () => reject(new Error("Could not read file"));
+        reader.readAsDataURL(file);
+      });
+      const res = await fetch("/api/method/vyapcart.api.upload_customer_image", {
         method: "POST",
-        body: fd,
+        headers: {
+          "Content-Type": "application/json",
+          // Frappe requires a valid CSRF token on POST when the session has one;
+          // without this the upload fails with CSRFTokenError -> HTTP 400.
+          "X-Frappe-CSRF-Token": (await fetchCsrfToken()) || "",
+        },
+        body: JSON.stringify({ filedata }),
         credentials: "include",
       });
       const data = await res.json();
       if (!res.ok || data.exception || data.exc_type) {
         throw new Error(data.exception || data._server_messages || "Upload failed");
       }
-      // The file URL comes back as { message: { file_url } } or { file_url }.
-      const fileUrl = data.message?.file_url || data.file_url;
+      // Returns { message: { profile_image } }.
+      const fileUrl = data.message?.profile_image;
       if (!fileUrl) throw new Error("No file URL returned");
       setImage(fileUrl);
       setMsg("Photo uploaded. Save to apply.");

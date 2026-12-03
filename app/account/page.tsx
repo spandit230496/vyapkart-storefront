@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { getCurrentUser, sendOtp, verifyOtpLogin, logoutUser, getCustomerProfile, resolveFileUrl } from "@/lib/api";
+import { getCurrentUser, sendOtp, verifyOtpLogin, logoutUser, getCustomerProfile, resolveFileUrl, resetCsrfToken } from "@/lib/api";
 
 export default function AccountPage() {
   return (
@@ -118,6 +118,7 @@ function AccountContent() {
       const res = await verifyOtpLogin(digits, otp.trim());
       setMsg(res.message || "Logged in successfully.");
       setOtp("");
+      resetCsrfToken(); // new session -> refetch CSRF token for the logged-in session
       await refresh();
       router.refresh();
       if (next && next !== "/account") router.replace(next);
@@ -134,6 +135,7 @@ function AccountContent() {
     } catch {
       /* ignore */
     }
+    resetCsrfToken(); // session gone -> refetch (guest) token on next POST
     setUser(null);
     setStep("phone");
     router.refresh();
@@ -191,6 +193,7 @@ function AccountContent() {
           {/* My Activity */}
           <Section title="My Activity">
             <MenuRow icon="📦" label="My Orders" href="/orders" />
+            <MenuRow icon="📋" label="My Enquiries" href="/my-enquiries" />
             <MenuRow icon="🛒" label="My Cart" href="/cart" />
             <MenuRow icon="📍" label="My Addresses" href="/addresses" />
             <MenuRow icon="❤️" label="Wishlisted Products" href="/wishlist" />

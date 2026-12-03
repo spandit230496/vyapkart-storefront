@@ -52,6 +52,52 @@ export interface ApiOptions {
   csrf?: boolean;
 }
 
+/** Module-level CSRF token cache; lazily fetched from the backend on first POST. */
+let csrfTokenCache: string | null = null;
+let csrfTokenPromise: Promise<string | null> | null = null;
+
+/**
+ * Fetch the session's CSRF token from the backend (whitelisted
+ * `vyapcart.api.get_csrf_token`), falling back to the `csrf_token` cookie.
+ * Frappe never sets a `csrf_token` cookie — it only embeds the token in the
+ * desk page — so a SPA must fetch it explicitly. Without this, once the
+ * session HAS a token (from a desk visit), every storefront POST without the
+ * `X-Frappe-CSRF-Token` header fails with CSRFTokenError -> HTTP 400.
+ */
+export async function fetchCsrfToken(): Promise<string | null> {
+  const cookieToken = getCookie("csrf_token");
+  if (cookieToken) {
+    csrfTokenCache = cookieToken;
+    return cookieToken;
+  }
+  if (csrfTokenCache) return csrfTokenCache;
+  if (csrfTokenPromise) return csrfTokenPromise;
+
+  csrfTokenPromise = (async () => {
+    try {
+      const res = await fetch(methodUrl("vyapcart.api.get_csrf_token"), {
+        credentials: "include",
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      const token = data?.message?.csrf_token || data?.csrf_token || null;
+      csrfTokenCache = token;
+      return token;
+    } catch {
+      return null;
+    } finally {
+      csrfTokenPromise = null;
+    }
+  })();
+  return csrfTokenPromise;
+}
+
+/** Drop the cached CSRF token so the next POST refetches it (call after login/logout). */
+export function resetCsrfToken(): void {
+  csrfTokenCache = null;
+  csrfTokenPromise = null;
+}
+
 /**
  * Call a Frappe whitelisted method. `params` become query args for GET and
  * form body for POST. Cookies (session_id) are sent automatically same-origin;
@@ -74,7 +120,9 @@ export async function api<T = any>(method: string, opts: ApiOptions = {}): Promi
     }
     body = usp.toString();
     if (csrf) {
-      const token = getCookie("csrf_token");
+      // Prefer the fetched token; fall back to the cookie (legacy behavior).
+      let token = csrfTokenCache || getCookie("csrf_token");
+      if (!token) token = await fetchCsrfToken();
       if (token) headers["X-Frappe-CSRF-Token"] = token;
     }
   } else {
@@ -116,6 +164,8 @@ export interface Product {
   category: string;
   price: number;
   mrp: number;
+  wholesale_price?: number;
+  wholesale_moq?: number;
   stock_qty: number;
   sku?: string;
   status: string;
@@ -202,7 +252,10 @@ export interface VendorOrderSummary {
 
 export interface OrderDetail {
   name: string;
+  order_uuid?: string;
+  public_order_number?: string;
   status: string;
+  fulfillment_status?: string;
   payment_method: string;
   payment_status: string;
   subtotal: number;
@@ -211,6 +264,29 @@ export interface OrderDetail {
   grand_total: number;
   creation: string;
   shipping_address: ShippingAddress[];
+}
+
+export interface StatusLogEntry {
+  status: string;
+  timestamp: string;
+  location?: string | null;
+  note?: string | null;
+}
+
+export interface LogisticsTracking {
+  logistics_status?: string | null;
+  fulfillment_status?: string | null;
+  logistics_provider?: string | null;
+  tracking_number?: string | null;
+  shipment?: string | null;
+  status_log?: StatusLogEntry[];
+}
+
+export interface OrderDetailResponse {
+  order: OrderDetail;
+  items: OrderItem[];
+  vendor_orders: VendorOrderSummary[];
+  logistics?: LogisticsTracking;
 }
 
 /* ------------------------------------------------------------------ */
@@ -232,23 +308,122 @@ export const getProducts = (
     vendor?: string;
   } = {}
 ) =>
-  api<{ products: Product[] }>("vyapcart.api.get_products", { params });
+  api<{ products: Product[]; total?: number; has_more?: boolean }>("vyapcart.api.get_products", { params });
 
 export const getProduct = (product: string) =>
   api<ProductDetail>("vyapcart.api.get_product", { params: { product } });
 
-/** Public store info for a vendor (name, product count, categories they sell in). */
+/* ------------------------------------------------------------------ */
+/* Storefront branding / offers / wholesale vendors (dynamic)          */
+/* ------------------------------------------------------------------ */
+
+export interface StorefrontOffer {
+  title: string;
+  subtitle: string;
+  image: string;
+  link: string;
+  discount_label: string;
+}
+
+export interface StorefrontWholesaleVendor {
+  name: string;
+  vendor_name: string;
+  logo: string;
+}
+
+export interface StorefrontConfig {
+  brand_name: string;
+  brand_tagline: string;
+  brand_logo: string;
+  brand_photo: string;
+  favicon: string;
+  offers: StorefrontOffer[];
+  wholesale_vendors: StorefrontWholesaleVendor[];
+}
+
+/** Public, guest-accessible storefront branding + offers + wholesale vendors. */
+export const getStorefrontConfig = () =>
+  api<StorefrontConfig>("vyapcart.api.get_storefront_config");
+
+/* ------------------------------------------------------------------ */
+/* Wholesale (B2B) listing — IndiaMART-style seller cards              */
+/* ------------------------------------------------------------------ */
+
+export interface WholesaleProduct {
+  name: string;
+  product_name: string;
+  category: string;
+  price: number;
+  mrp: number;
+  wholesale_price: number;
+  wholesale_moq: number;
+  stock_qty: number;
+  sku?: string;
+  image?: string;
+  vendor?: string;
+  vendor_name?: string;
+  vendor_phone?: string;
+  vendor_location?: string;
+  vendor_years?: number;
+}
+
+export const getWholesaleProducts = (
+  params: { category?: string; search?: string; limit?: number; offset?: number } = {}
+) =>
+  api<{ products: WholesaleProduct[]; total?: number; has_more?: boolean }>("vyapcart.api.get_wholesale_products", { params });
+
+/** IndiaMART-style "Get Best Price" requirement form submission. */
+export const submitWholesaleEnquiry = (payload: {
+  product: string;
+  quantity: number;
+  unit?: string;
+  customer_name: string;
+  mobile: string;
+  email?: string;
+  city?: string;
+  message?: string;
+}) =>
+  api<{ enquiry: string; message: string }>("vyapcart.api.submit_wholesale_enquiry", {
+    method: "POST",
+    params: payload,
+  });
+
+export type WholesaleEnquiry = {
+  name: string;
+  product: string;
+  product_name: string;
+  quantity: number;
+  unit: string;
+  customer_name: string;
+  mobile: string;
+  city?: string;
+  message?: string;
+  status: string;
+  creation: string;
+  vendor?: string;
+  vendor_name?: string;
+  product_image?: string;
+};
+
+/** Return the current buyer's submitted wholesale enquiries. */
+export const getMyWholesaleEnquiries = () =>
+  api<WholesaleEnquiry[]>("vyapcart.api.get_my_wholesale_enquiries");
+
+/** Public store info for a vendor (name, rating, image, product count, categories). */
 export const getVendor = (vendor: string) =>
-  api<{ vendor: { name: string; vendor_name: string; business_name?: string; product_count: number; categories: string[] } }>(
+  api<{ vendor: { name: string; vendor_name: string; business_name?: string; profile_image?: string | null; rating?: number | null; rating_count?: number | null; product_count: number; categories: string[] } }>(
     "vyapcart.api.get_vendor",
     { params: { vendor } }
   );
 
 export const placeOrder = (payload: Record<string, unknown>) =>
-  api<{ order: string; status: string; grand_total: number }>("vyapcart.api.place_order", {
-    method: "POST",
-    params: payload,
-  });
+  api<{ order: string; order_uuid?: string; public_order_number?: string; status: string; grand_total: number }>(
+    "vyapcart.api.place_order",
+    {
+      method: "POST",
+      params: payload,
+    }
+  );
 
 /** Validate a promotion / coupon code for the current cart total. */
 export const validateCoupon = (code: string, order_total: number) =>
@@ -367,7 +542,7 @@ export const submitVendorApplication = (payload: Record<string, unknown>) =>
 export const getMyOrders = () => api<{ orders: OrderDetail[] }>("vyapcart.api.get_my_orders");
 
 export const getOrder = (order: string) =>
-  api<{ order: OrderDetail; items: OrderItem[]; vendor_orders: VendorOrderSummary[] }>("vyapcart.api.get_order", {
+  api<OrderDetailResponse>("vyapcart.api.get_order", {
     params: { order },
   });
 
@@ -542,6 +717,19 @@ export function resolveFileUrl(path?: string): string {
   return `/${path}`;
 }
 
+/** Effective unit price: wholesale when qty reaches MOQ, else the selling price.
+ *  Mirrors vyapcart.api._effective_unit_price server-side, so the cart preview
+ *  and the order total agree. */
+export function effectiveUnitPrice(product: { price?: number; wholesale_price?: number; wholesale_moq?: number }, qty: number): number {
+  const price = Number(product?.price) || 0;
+  const wholesalePrice = Number(product?.wholesale_price) || 0;
+  const wholesaleMoq = Number(product?.wholesale_moq) || 0;
+  if (wholesalePrice > 0 && wholesaleMoq > 0 && qty >= wholesaleMoq) {
+    return wholesalePrice;
+  }
+  return price;
+}
+
 /* ------------------------------------------------------------------ */
 /* Wishlist (Meesho-style)                                             */
 /* ------------------------------------------------------------------ */
@@ -659,6 +847,35 @@ export const getProductReviews = (product: string, limit = 10, offset = 0) =>
   api<{ reviews: ProductReview[]; total: number; limit: number; offset: number }>(
     "vyapcart.api.get_product_reviews",
     { params: { product, limit, offset } },
+  );
+
+/* Vendor/seller ratings (customers rate sellers they ordered from)         */
+
+/** Rate a seller (1-5 stars) from an order that included their product. */
+export const rateVendor = (vendor: string, rating: number, review?: string, order?: string) =>
+  api<{ success: boolean; rating: number }>("vyapcart.api.rate_vendor", {
+    method: "POST",
+    params: { vendor, rating, review: review || "", order: order || "" },
+  });
+
+/** The current customer's own rating for a seller (or null). */
+export const getMyVendorRating = (vendor: string) =>
+  api<{ rating: { rating: number; review: string; creation: string } | null }>(
+    "vyapcart.api.get_my_vendor_rating",
+    { params: { vendor } },
+  );
+
+/** Public aggregate rating for a seller (avg, count). */
+export const getVendorRatingSummary = (vendor: string) =>
+  api<RatingSummary & { ratings: { rating: string }[] }>("vyapcart.api.get_vendor_rating_summary", {
+    params: { vendor },
+  });
+
+/** Public paginated list of all reviews for a seller. */
+export const getVendorReviews = (vendor: string, limit = 10, offset = 0) =>
+  api<{ reviews: ProductReview[]; total: number; limit: number; offset: number }>(
+    "vyapcart.api.get_vendor_reviews",
+    { params: { vendor, limit, offset } },
   );
 
 export interface ReturnRequest {

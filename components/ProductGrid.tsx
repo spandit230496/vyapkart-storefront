@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getProducts, type Product } from "@/lib/api";
 import { ratingFor } from "@/lib/format";
 import ProductCard from "@/components/ProductCard";
 import ProductFilters, { DEFAULT_FILTERS, type FilterState } from "@/components/ProductFilters";
+
+const PAGE_SIZE = 40;
 
 export default function ProductGrid({
   category,
@@ -23,27 +25,86 @@ export default function ProductGrid({
 }) {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(true);
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
+  const offsetRef = useRef(0);
+  const pageSize = useMemo(() => Math.min(limit, PAGE_SIZE), [limit]);
 
-  useEffect(() => {
+  // Reset + load the first page whenever a filter/search/category changes.
+  const loadFirstPage = useCallback(() => {
     let alive = true;
     setLoading(true);
+    setError(null);
+    offsetRef.current = 0;
     getProducts({
       category,
       search,
-      limit,
+      limit: pageSize,
+      offset: 0,
       min_price: filters.minPrice ?? undefined,
       max_price: filters.maxPrice ?? undefined,
       sort: filters.sort === "relevance" ? undefined : filters.sort,
     })
-      .then((res) => alive && setProducts(res.products || []))
+      .then((res) => {
+        if (!alive) return;
+        setProducts(res.products || []);
+        setHasMore(res.has_more ?? (res.products?.length ?? 0) >= pageSize);
+        offsetRef.current = res.products?.length ?? 0;
+      })
       .catch((e) => alive && setError(e.message))
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
     };
-  }, [category, search, filters.minPrice, filters.maxPrice, filters.sort]);
+  }, [category, search, filters.minPrice, filters.maxPrice, filters.sort, pageSize]);
+
+  useEffect(() => {
+    const cleanup = loadFirstPage();
+    return cleanup;
+  }, [loadFirstPage]);
+
+  // Infinite scroll: append the next page when the sentinel enters the viewport.
+  const loadMore = useCallback(() => {
+    if (loading || loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    getProducts({
+      category,
+      search,
+      limit: pageSize,
+      offset: offsetRef.current,
+      min_price: filters.minPrice ?? undefined,
+      max_price: filters.maxPrice ?? undefined,
+      sort: filters.sort === "relevance" ? undefined : filters.sort,
+    })
+      .then((res) => {
+        const more = res.products || [];
+        setProducts((prev) => {
+          const seen = new Set(prev.map((p) => p.name));
+          return [...prev, ...more.filter((p) => !seen.has(p.name))];
+        });
+        offsetRef.current += more.length;
+        setHasMore(res.has_more ?? more.length >= pageSize);
+      })
+      .catch(() => setHasMore(false))
+      .finally(() => setLoadingMore(false));
+  }, [loading, loadingMore, hasMore, category, search, filters.minPrice, filters.maxPrice, filters.sort, pageSize]);
+
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!hasMore || loading) return;
+    const el = sentinelRef.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) loadMore();
+      },
+      { rootMargin: "600px" }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [hasMore, loading, loadMore]);
 
   // Rating filter is client-side (rating is deterministic, not a DB field).
   const visible = useMemo(() => {
@@ -89,20 +150,36 @@ export default function ProductGrid({
     </div>
   );
 
+  const body = (
+    <div>
+      {title && <h2 className="text-lg font-bold text-gray-900 mb-3">{title}</h2>}
+      {grid}
+      {/* Infinite-scroll sentinel + loading indicator */}
+      {!loading && !error && hasMore && (
+        <div ref={sentinelRef} className="h-10 flex items-center justify-center mt-4">
+          {loadingMore && (
+            <div className="flex items-center gap-2 text-sm text-gray-400">
+              <span className="w-4 h-4 border-2 border-gray-300 border-t-meesho-pink rounded-full animate-spin" />
+              Loading more…
+            </div>
+          )}
+        </div>
+      )}
+      {!loading && !error && !hasMore && products.length > 0 && (
+        <div className="text-center text-xs text-gray-400 mt-6">You&apos;ve reached the end 🎉</div>
+      )}
+    </div>
+  );
+
   if (!showFilters) {
-    return (
-      <div>
-        {title && <h2 className="text-lg font-bold text-gray-900 mb-3">{title}</h2>}
-        {grid}
-      </div>
-    );
+    return body;
   }
 
   if (filterVariant === "bar") {
     return (
       <div>
         <ProductFilters filters={filters} onChange={setFilters} resultCount={visible.length} variant="bar" />
-        <div className="mt-3">{grid}</div>
+        <div className="mt-3">{body}</div>
       </div>
     );
   }
@@ -115,7 +192,7 @@ export default function ProductGrid({
         <div className="md:w-60 md:shrink-0">
           <ProductFilters filters={filters} onChange={setFilters} resultCount={visible.length} />
         </div>
-        <div className="flex-1 min-w-0">{grid}</div>
+        <div className="flex-1 min-w-0">{body}</div>
       </div>
     </div>
   );

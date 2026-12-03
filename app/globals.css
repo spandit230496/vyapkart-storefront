@@ -3,20 +3,20 @@
 :root {
   --background: #ffffff;
   --foreground: #212121;
-  /* MrsDeal brand palette — purple theme */
-  --meesho-pink: #7d58ba;
-  --meesho-pink-bright: #8a63c9;
-  --meesho-pink-light: #f0e9fb;
+  /* Vyapkart brand palette — sky blue header + logo blue/orange */
+  --meesho-pink: #87ceeb;
+  --meesho-pink-bright: #a5d8f2;
+  --meesho-pink-light: #e8f6fc;
   --meesho-slate: #414154;
   --meesho-teal: #5aabc2;
   --meesho-green: #026127;
   --meesho-green-bright: #17a34a;
-  --meesho-red: #7d58ba;
-  --meesho-purple: #7d58ba;
+  --meesho-red: #1a3b7a;
+  --meesho-purple: #1a3b7a;
   --meesho-cream: #dbd1b9;
   --meesho-lavender: #e7e0fc;
   --meesho-yellow: #f8b500;
-  --meesho-orange: #f97316;
+  --meesho-orange: #f58220;
   --meesho-border: #e5e5e5;
   --meesho-surface: #f7f7f7;
 }

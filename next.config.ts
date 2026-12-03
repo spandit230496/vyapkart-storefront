@@ -26,6 +26,26 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  /* HTML pages should revalidate (not cache for a year) so a rebuild
+     propagates to browsers quickly. Without this, a browser that cached
+     the OLD /account HTML keeps requesting OLD chunk names (stale bundle),
+     while /_next/static chunks are immutable (content-hashed) — a stale
+     page shows old UI (e.g. "© 2024 Yapkart", two OTP buttons) and old
+     POSTs fail because the backend changed. Static chunks stay immutable
+     (they're content-hashed); only HTML gets a short revalidation window. */
+  async headers() {
+    return [
+      {
+        // Match all HTML-ish routes (documents), not /_next/static.
+        source: "/((?!_next/static|_next/image|favicon|files|assets|api).*)",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Pragma", value: "no-cache" },
+          { key: "Expires", value: "0" },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

@@ -325,6 +325,7 @@ export default function CheckoutPage() {
       };
 
       let orderName: string = "";
+      let publicOrderNumber: string = "";
       let grandTotal: number = 0;
 
       if (method === "COD") {
@@ -334,6 +335,7 @@ export default function CheckoutPage() {
           payment_method: "COD",
         });
         orderName = res.order;
+        publicOrderNumber = res.public_order_number || "";
         grandTotal = res.grand_total;
       } else {
         // Online (pay-first): create the Razorpay order, and only on verified
@@ -371,7 +373,9 @@ export default function CheckoutPage() {
       }
 
       clear();
-      router.push(`/order-success?order=${encodeURIComponent(orderName)}&total=${grandTotal}`);
+      router.push(
+        `/order-success?order=${encodeURIComponent(orderName)}&pub=${encodeURIComponent(publicOrderNumber)}&total=${grandTotal}`
+      );
     } catch (e: any) {
       setError(e.message || "Could not place order. Please try again.");
       setPlacing(false);

@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { useCart } from "@/lib/cart-context";
 import { useWishlist } from "@/lib/wishlist-context";
 import { getCurrentUser } from "@/lib/api";
+import { useStorefrontBrand } from "@/lib/storefront-brand";
 
 function SearchIcon() {
   return (
@@ -46,6 +47,7 @@ function HeartIcon({ filled = false }: { filled?: boolean }) {
 export default function Header() {
   const { count } = useCart();
   const { count: wishCount } = useWishlist();
+  const { config } = useStorefrontBrand();
   const router = useRouter();
   const [q, setQ] = useState("");
   const [user, setUser] = useState<string | null>(null);
@@ -90,10 +92,14 @@ export default function Header() {
         <div className="flex items-center gap-4 px-4 py-2.5 lg:px-8">
           <Link href="/" className="shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/mrsdeal-logo-wordmark.png" alt="MrsDeal" className="h-8 w-auto" />
+            <img
+              src={config.brand_logo || "/vyapkart-logo-tight.png"}
+              alt={config.brand_name || "Vyapkart"}
+              className="w-[200px] h-auto"
+            />
           </Link>
           <div className="flex-1" />
-          <div className="flex items-center gap-5 text-white shrink-0">
+          <div className="flex items-center gap-5 text-[#1a3b7a] shrink-0">
             <div className="flex items-center gap-2 cursor-pointer">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <rect x="6" y="2" width="12" height="20" rx="2" />
@@ -101,6 +107,13 @@ export default function Header() {
               </svg>
               <span className="text-sm font-medium">Download App</span>
             </div>
+            <Link href="/wholesale" className="flex items-center gap-2 cursor-pointer">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                <path d="M9 22V12h6v10" />
+              </svg>
+              <span className="text-sm font-medium">Wholesale</span>
+            </Link>
             <Link href="/become-a-seller" className="flex items-center gap-2 cursor-pointer">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
@@ -139,7 +152,7 @@ export default function Header() {
         </div>
         {/* Full-width search bar below the header row (Meesho layout) */}
         <div className="px-4 lg:px-8 pb-2.5">
-          <div className="max-w-3xl">{searchBar}</div>
+          <div className="w-full">{searchBar}</div>
         </div>
       </header>
 
@@ -148,10 +161,14 @@ export default function Header() {
         <div className="flex items-center gap-3 px-3 py-2.5">
           <Link href="/" className="shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/mrsdeal-logo-wordmark.png" alt="MrsDeal" className="h-8 w-auto" />
+            <img
+              src={config.brand_logo || "/vyapkart-logo-tight.png"}
+              alt={config.brand_name || "Vyapkart"}
+              className="w-[120px] h-auto"
+            />
           </Link>
           <div className="flex-1" />
-          <Link href="/wishlist" className="relative text-white shrink-0" aria-label="Wishlist">
+          <Link href="/wishlist" className="relative text-[#1a3b7a] shrink-0" aria-label="Wishlist">
             <HeartIcon />
             {wishCount > 0 && (
               <span className="absolute -top-2 -right-2 bg-meesho-yellow text-black text-[10px] font-bold rounded-full h-4 min-w-4 px-1 flex items-center justify-center pop-in">
@@ -159,7 +176,7 @@ export default function Header() {
               </span>
             )}
           </Link>
-          <Link href="/cart" className="relative text-white shrink-0" aria-label="Cart">
+          <Link href="/cart" className="relative text-[#1a3b7a] shrink-0" aria-label="Cart">
             <CartIcon />
             {count > 0 && (
               <span className="absolute -top-2 -right-2 bg-meesho-yellow text-black text-[10px] font-bold rounded-full h-4 min-w-4 px-1 flex items-center justify-center pop-in">
