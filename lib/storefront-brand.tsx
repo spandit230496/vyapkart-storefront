@@ -22,6 +22,15 @@ const FALLBACK: StorefrontConfig = {
   favicon: "",
   offers: [],
   wholesale_vendors: [],
+  support_email: "",
+  support_phone: "",
+  support_whatsapp: "",
+  help_url: "",
+  help_faqs: [],
+  referral_enabled: false,
+  referral_reward_amount: 0,
+  referral_reward_percentage: 0,
+  referral_welcome_bonus: 0,
 };
 
 const StorefrontBrandContext = createContext<StorefrontBrandContextValue>({

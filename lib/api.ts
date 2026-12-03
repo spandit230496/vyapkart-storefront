@@ -34,14 +34,28 @@ function throwApiError(data: any): never {
   else if (data?._server_messages) {
     try {
       const parsed = JSON.parse(data._server_messages);
-      if (parsed?.[0]?.message) msg = parsed[0].message.replace(/<[^>]*>/g, "");
+      // _server_messages is an array of JSON-encoded message objects.
+      if (Array.isArray(parsed)) {
+        for (const entry of parsed) {
+          const obj = typeof entry === "string" ? JSON.parse(entry) : entry;
+          if (obj?.message) {
+            msg = String(obj.message).replace(/<[^>]*>/g, "");
+            break;
+          }
+        }
+      } else if (parsed?.[0]?.message) {
+        msg = parsed[0].message.replace(/<[^>]*>/g, "");
+      }
     } catch {
       /* keep default */
     }
   } else if (data?.message && typeof data.message === "string") {
     msg = data.message;
   }
-  throw new Error(msg);
+  const err = new Error(msg) as Error & { exc_type?: string; http_status?: number };
+  err.exc_type = data?.exc_type;
+  err.http_status = data?.http_status;
+  throw err;
 }
 
 export interface ApiOptions {
@@ -331,6 +345,11 @@ export interface StorefrontWholesaleVendor {
   logo: string;
 }
 
+export interface StorefrontHelpFAQ {
+  question: string;
+  answer: string;
+}
+
 export interface StorefrontConfig {
   brand_name: string;
   brand_tagline: string;
@@ -339,11 +358,48 @@ export interface StorefrontConfig {
   favicon: string;
   offers: StorefrontOffer[];
   wholesale_vendors: StorefrontWholesaleVendor[];
+  support_email: string;
+  support_phone: string;
+  support_whatsapp: string;
+  help_url: string;
+  help_faqs: StorefrontHelpFAQ[];
+  referral_enabled: boolean;
+  referral_reward_amount: number;
+  referral_reward_percentage: number;
+  referral_welcome_bonus: number;
 }
 
 /** Public, guest-accessible storefront branding + offers + wholesale vendors. */
 export const getStorefrontConfig = () =>
   api<StorefrontConfig>("vyapcart.api.get_storefront_config");
+
+/** Submit a support ticket (guest-accessible). */
+export const submitHelpRequest = (payload: {
+  subject: string;
+  message: string;
+  category?: string;
+  email?: string;
+  phone?: string;
+}) => api<{ name: string; message: string }>("vyapcart.api.submit_help_request", {
+  method: "POST",
+  params: payload,
+});
+
+/** Logged-in user's referral code, share link, and stats. */
+export interface ReferralInfo {
+  enabled: boolean;
+  code: string;
+  phone: string;
+  customer_name: string;
+  referrals_count: number;
+  reward_earned: number;
+  reward_amount: number;
+  reward_percentage: number;
+  welcome_bonus: number;
+  referred_by: string;
+}
+
+export const getReferralInfo = () => api<ReferralInfo>("vyapcart.api.get_referral_info");
 
 /* ------------------------------------------------------------------ */
 /* Wholesale (B2B) listing — IndiaMART-style seller cards              */
@@ -589,10 +645,10 @@ export const sendOtp = (phone: string) =>
   });
 
 /** Verify an OTP and log in (or create the account). */
-export const verifyOtpLogin = (phone: string, otp: string) =>
+export const verifyOtpLogin = (phone: string, otp: string, referral?: string) =>
   api<{ message: string; email: string; phone: string }>("vyapcart.api.verify_otp_login", {
     method: "POST",
-    params: { phone, otp },
+    params: { phone, otp, ...(referral ? { referral } : {}) },
   });
 
 /** Whether a User already exists for a phone (for UI hints). */

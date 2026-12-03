@@ -38,9 +38,16 @@ export default function Footer() {
         <div>
           <h4 className="font-semibold mb-3 text-white">Support</h4>
           <ul className="space-y-2 text-gray-300">
-            <li className="hover:text-white cursor-pointer">Help Center</li>
+            <li className="hover:text-white cursor-pointer">
+              <Link href="/help">Help Center</Link>
+            </li>
+            <li className="hover:text-white cursor-pointer">
+              <Link href="/refer">Refer &amp; Earn</Link>
+            </li>
             <li className="hover:text-white cursor-pointer">Return Policy</li>
-            <li className="hover:text-white cursor-pointer">Contact Us</li>
+            <li className="hover:text-white cursor-pointer">
+              <Link href="/help">Contact Us</Link>
+            </li>
           </ul>
         </div>
       </div>

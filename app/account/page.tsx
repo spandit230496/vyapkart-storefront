@@ -20,6 +20,19 @@ function AccountContent() {
   const [user, setUser] = useState<string | null>(null);
   const [profile, setProfile] = useState<{ customer_name: string; phone?: string | null; profile_image?: string | null } | null>(null);
   const [loaded, setLoaded] = useState(false);
+
+  // Capture a referral code from ?ref= and keep it in sessionStorage so it
+  // survives the login round-trip (only applied on first-time signup).
+  useEffect(() => {
+    const ref = params.get("ref");
+    if (ref && ref.trim()) {
+      try {
+        sessionStorage.setItem("vyapkart_ref", ref.trim());
+      } catch {
+        /* ignore */
+      }
+    }
+  }, [params]);
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
   const [step, setStep] = useState<"phone" | "otp">("phone");
@@ -115,9 +128,23 @@ function AccountContent() {
     }
     setBusy(true);
     try {
-      const res = await verifyOtpLogin(digits, otp.trim());
+      // Apply a captured referral code (if any) on this first-time signup.
+      let refCode: string | undefined;
+      try {
+        const stored = sessionStorage.getItem("vyapkart_ref");
+        if (stored) refCode = stored;
+      } catch {
+        /* ignore */
+      }
+      const res = await verifyOtpLogin(digits, otp.trim(), refCode);
       setMsg(res.message || "Logged in successfully.");
       setOtp("");
+      // Consume the referral code so it is not re-applied on future logins.
+      try {
+        sessionStorage.removeItem("vyapkart_ref");
+      } catch {
+        /* ignore */
+      }
       resetCsrfToken(); // new session -> refetch CSRF token for the logged-in session
       await refresh();
       router.refresh();
@@ -176,9 +203,9 @@ function AccountContent() {
 
           {/* Quick actions */}
           <div className="grid grid-cols-2 gap-3 mb-5">
-            <a href="mailto:support@mrsdeal.local" className="flex items-center gap-2 bg-white border border-gray-100 rounded-lg p-3 text-sm font-semibold text-gray-800">
+            <Link href="/help" className="flex items-center gap-2 bg-white border border-gray-100 rounded-lg p-3 text-sm font-semibold text-gray-800">
               <span className="text-lg">📞</span> Help Centre
-            </a>
+            </Link>
             <Link href="/refer" className="flex items-center gap-2 bg-white border border-gray-100 rounded-lg p-3 text-sm font-semibold text-gray-800">
               <span className="text-lg">🎁</span> Refer &amp; Earn
             </Link>

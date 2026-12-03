@@ -1,26 +1,199 @@
 "use client";
 
-import InfoPage from "@/components/InfoPage";
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { getReferralInfo, getStorefrontConfig, type ReferralInfo } from "@/lib/api";
+
+function shareLink(code: string): string {
+  // Same-origin share URL with the referral code in ?ref=.
+  const base = typeof window !== "undefined" ? window.location.origin : "";
+  return `${base}/account?ref=${encodeURIComponent(code)}`;
+}
 
 export default function ReferPage() {
-  return (
-    <InfoPage title="Refer & Earn" icon="🎁">
-      <div className="text-center py-4">
-        <div className="text-3xl mb-2">🎉</div>
-        <p className="font-semibold text-gray-800 mb-1">Refer friends, earn rewards</p>
-        <p className="text-xs text-gray-500 mb-4">Share your referral link. When a friend places their first order, you both get a reward.</p>
-        <div className="bg-gray-50 rounded-md p-3 text-xs text-gray-600 font-mono break-all mb-3">
-          https://75.119.146.124:3000/?ref=user9937386803
-        </div>
-        <button
-          type="button"
-          onClick={() => navigator.clipboard?.writeText("https://75.119.146.124:3000/?ref=user9937386803")}
-          className="w-full py-2.5 rounded-md font-semibold text-white bg-meesho-pink hover:bg-meesho-pink-bright"
-        >
-          Copy referral link
-        </button>
-        <p className="text-[11px] text-gray-400 mt-3">Rewards are credited to your wallet after the friend&apos;s first delivered order.</p>
+  const [info, setInfo] = useState<ReferralInfo | null>(null);
+  const [config, setConfig] = useState<{ brand_name: string } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [notLoggedIn, setNotLoggedIn] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const [i, c] = await Promise.all([
+          getReferralInfo(),
+          getStorefrontConfig().catch(() => null),
+        ]);
+        if (!alive) return;
+        setInfo(i);
+        setConfig(c ? { brand_name: c.brand_name } : null);
+      } catch (e: any) {
+        if (!alive) return;
+        // A not-logged-in guest gets a PermissionError — show the login CTA.
+        const msg = e?.message || "";
+        const excType = e?.exc_type || "";
+        if (
+          excType === "PermissionError" ||
+          /not permitted|permitted to access|login to access|not whitelisted|log in|permission/i.test(msg)
+        ) {
+          setNotLoggedIn(true);
+        } else {
+          setError(msg || "Could not load your referral link.");
+        }
+      } finally {
+        if (alive) setLoading(false);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const link = info ? shareLink(info.code) : "";
+
+  const copy = useCallback(async () => {
+    if (!link) return;
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* ignore */
+    }
+  }, [link]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center pb-24 md:pb-8">
+        <div className="w-6 h-6 border-2 border-gray-300 border-t-meesho-pink rounded-full animate-spin" />
       </div>
-    </InfoPage>
+    );
+  }
+
+  if (notLoggedIn) {
+    return (
+      <div className="min-h-screen bg-gray-50 pb-24 md:pb-8">
+        <div className="bg-meesho-pink text-white px-4 py-4">
+          <div className="max-w-2xl mx-auto flex items-center gap-3">
+            <Link href="/" className="text-white text-2xl leading-none" aria-label="Back">
+              ‹
+            </Link>
+            <h1 className="text-lg font-bold">Refer &amp; Earn</h1>
+          </div>
+        </div>
+        <div className="max-w-2xl mx-auto px-4 pt-16 text-center">
+          <div className="text-5xl mb-3">🎁</div>
+          <p className="text-gray-800 font-semibold">Log in to get your referral link</p>
+          <p className="text-sm text-gray-500 mt-1">
+            Sign in to share your code and earn rewards with friends.
+          </p>
+          <Link
+            href="/account"
+            className="inline-block mt-4 px-6 py-2.5 rounded-lg bg-meesho-pink text-white text-sm font-semibold"
+          >
+            Login / Sign up
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50 pb-24 md:pb-8">
+      <div className="bg-meesho-pink text-white px-4 py-4">
+        <div className="max-w-2xl mx-auto flex items-center gap-3">
+          <Link href="/account" className="text-white text-2xl leading-none" aria-label="Back">
+            ‹
+          </Link>
+          <h1 className="text-lg font-bold">Refer &amp; Earn</h1>
+        </div>
+      </div>
+
+      <div className="max-w-2xl mx-auto px-4 pt-4">
+        {/* Hero */}
+        <div className="bg-gradient-to-br from-meesho-pink to-meesho-pink-bright text-white rounded-2xl p-6 text-center shadow-sm">
+          <div className="text-4xl mb-2">🎉</div>
+          <p className="font-bold text-lg">Refer friends, earn rewards</p>
+          <p className="text-sm mt-1 opacity-90">
+            Share your link. When a friend signs up, you both earn{" "}
+            {info && info.reward_amount > 0 ? `₹${info.reward_amount}` : "a reward"}.
+          </p>
+        </div>
+
+        {/* Stats */}
+        <div className="grid grid-cols-3 gap-3 mt-4">
+          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-3 text-center">
+            <div className="text-xl font-bold text-gray-900">{info?.referrals_count ?? 0}</div>
+            <div className="text-[11px] text-gray-500">Friends</div>
+          </div>
+          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-3 text-center">
+            <div className="text-xl font-bold text-gray-900">
+              ₹{(info?.reward_earned ?? 0).toFixed(0)}
+            </div>
+            <div className="text-[11px] text-gray-500">Earned</div>
+          </div>
+          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-3 text-center">
+            <div className="text-xl font-bold text-gray-900">{info?.code || "—"}</div>
+            <div className="text-[11px] text-gray-500">Your code</div>
+          </div>
+        </div>
+
+        {/* Share link box */}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 mt-4">
+          <div className="text-xs font-semibold text-gray-600 mb-2">Your shareable link</div>
+          <div className="bg-gray-50 rounded-md px-3 py-2 text-xs text-gray-700 font-mono break-all">
+            {link}
+          </div>
+          <div className="grid grid-cols-2 gap-2 mt-3">
+            <button
+              type="button"
+              onClick={copy}
+              className="py-2.5 rounded-lg bg-meesho-pink text-white text-sm font-semibold"
+            >
+              {copied ? "Copied!" : "Copy link"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const text = `Join me on ${config?.brand_name || "Vyapkart"} and earn rewards! ${link}`;
+                if (navigator.share) {
+                  navigator.share({ title: "Refer & Earn", text }).catch(() => {});
+                } else {
+                  navigator.clipboard?.writeText(text).then(() => setCopied(true)).catch(() => {});
+                }
+              }}
+              className="py-2.5 rounded-lg bg-gray-900 text-white text-sm font-semibold"
+            >
+              Share
+            </button>
+          </div>
+        </div>
+
+        {/* How it works */}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 mt-4">
+          <div className="text-sm font-bold text-gray-900 mb-3">How it works</div>
+          <ol className="space-y-3 text-sm text-gray-600">
+            <li className="flex gap-3">
+              <span className="w-5 h-5 rounded-full bg-meesho-pink text-white text-[11px] flex items-center justify-center shrink-0 font-bold">1</span>
+              Share your link with friends.
+            </li>
+            <li className="flex gap-3">
+              <span className="w-5 h-5 rounded-full bg-meesho-pink text-white text-[11px] flex items-center justify-center shrink-0 font-bold">2</span>
+              They sign up using your link.
+            </li>
+            <li className="flex gap-3">
+              <span className="w-5 h-5 rounded-full bg-meesho-pink text-white text-[11px] flex items-center justify-center shrink-0 font-bold">3</span>
+              {info && info.reward_amount > 0
+                ? `You earn ₹${info.reward_amount} for every friend.`
+                : "You earn rewards for every friend."}
+            </li>
+          </ol>
+        </div>
+
+        {error && <p className="text-xs text-red-500 mt-3">{error}</p>}
+      </div>
+    </div>
   );
 }
