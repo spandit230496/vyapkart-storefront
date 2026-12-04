@@ -9,7 +9,9 @@ import ProductCard from "@/components/ProductCard";
  * Sellers). Uses the SAME ProductCard as the main grid so every section shares
  * one consistent theme. Renders nothing when there are no products.
  *
- * Mobile: horizontal snap scroll. Desktop (md+): responsive grid.
+ * Horizontally scrollable on ALL screens (swipeable row). "View more" links
+ * to a dedicated section listing page (/search?section=<id>) showing all
+ * products of that section with the same curated ordering.
  */
 export default function HomeSection({
   title,
@@ -33,14 +35,16 @@ export default function HomeSection({
         </h2>
         {href && (
           <Link href={href} className="text-xs font-semibold text-meesho-pink shrink-0">
-            View all →
+            View more →
           </Link>
         )}
       </div>
-      {/* Mobile: swipeable row. Desktop: grid (same cards, same theme). */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+      {/* Horizontal scrollable row — swipe on ALL screens (fixed-width cards). */}
+      <div className="flex gap-3 overflow-x-auto no-scrollbar snap-x pb-1 -mx-3 px-3">
         {products.map((p) => (
-          <ProductCard key={`${title}-${p.name}`} product={p} />
+          <div key={`${title}-${p.name}`} className="snap-start shrink-0 w-[46%] sm:w-[31%] md:w-[23%] lg:w-[18.5%]">
+            <ProductCard product={p} />
+          </div>
         ))}
       </div>
     </section>

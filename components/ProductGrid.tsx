@@ -15,6 +15,7 @@ export default function ProductGrid({
   showFilters = false,
   filterVariant = "sidebar",
   limit = 100,
+  section,
 }: {
   category?: string;
   search?: string;
@@ -22,6 +23,7 @@ export default function ProductGrid({
   showFilters?: boolean;
   filterVariant?: "sidebar" | "bar";
   limit?: number;
+  section?: "top" | "new" | "best";
 }) {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -46,6 +48,7 @@ export default function ProductGrid({
       min_price: filters.minPrice ?? undefined,
       max_price: filters.maxPrice ?? undefined,
       sort: filters.sort === "relevance" ? undefined : filters.sort,
+      section,
     })
       .then((res) => {
         if (!alive) return;
@@ -58,7 +61,7 @@ export default function ProductGrid({
     return () => {
       alive = false;
     };
-  }, [category, search, filters.minPrice, filters.maxPrice, filters.sort, pageSize]);
+  }, [category, search, filters.minPrice, filters.maxPrice, filters.sort, pageSize, section]);
 
   useEffect(() => {
     const cleanup = loadFirstPage();
@@ -77,6 +80,7 @@ export default function ProductGrid({
       min_price: filters.minPrice ?? undefined,
       max_price: filters.maxPrice ?? undefined,
       sort: filters.sort === "relevance" ? undefined : filters.sort,
+      section,
     })
       .then((res) => {
         const more = res.products || [];
@@ -89,7 +93,7 @@ export default function ProductGrid({
       })
       .catch(() => setHasMore(false))
       .finally(() => setLoadingMore(false));
-  }, [loading, loadingMore, hasMore, category, search, filters.minPrice, filters.maxPrice, filters.sort, pageSize]);
+  }, [loading, loadingMore, hasMore, category, search, filters.minPrice, filters.maxPrice, filters.sort, pageSize, section]);
 
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {

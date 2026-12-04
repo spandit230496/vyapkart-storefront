@@ -328,6 +328,7 @@ export const getProducts = (
     max_price?: number;
     sort?: "price_asc" | "price_desc" | "rating_desc";
     vendor?: string;
+    section?: "top" | "new" | "best";
   } = {}
 ) =>
   api<{ products: Product[]; total?: number; has_more?: boolean }>("vyapcart.api.get_products", { params });

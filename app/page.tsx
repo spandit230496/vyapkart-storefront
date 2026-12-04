@@ -176,9 +176,9 @@ export default function HomePage() {
       <WholesaleVendors />
 
       {/* Curated product sections — same card theme as the main grid */}
-      <HomeSection title="Top Products" icon="⭐" products={sections?.top_products || []} href="/search?sort=rating_desc" />
-      <HomeSection title="New Arrivals" icon="🆕" products={sections?.new_arrivals || []} href="/search?sort=newest" />
-      <HomeSection title="Best Sellers" icon="🔥" products={sections?.best_sellers || []} href="/search" />
+      <HomeSection title="Top Products" icon="⭐" products={sections?.top_products || []} href="/search?section=top" />
+      <HomeSection title="New Arrivals" icon="🆕" products={sections?.new_arrivals || []} href="/search?section=new" />
+      <HomeSection title="Best Sellers" icon="🔥" products={sections?.best_sellers || []} href="/search?section=best" />
 
       {/* Product grid */}
       <section className="max-w-6xl mx-auto px-3 lg:px-6 mt-6">
