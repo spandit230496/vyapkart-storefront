@@ -378,7 +378,29 @@ export default function OrderDetailPage() {
         </div>
         <div className="mt-4 pt-3 border-t border-dashed border-gray-200 space-y-1 text-sm">
           <div className="flex justify-between"><span className="text-gray-600">Subtotal</span><span>{formatINR(order.subtotal)}</span></div>
-          <div className="flex justify-between"><span className="text-gray-600">Delivery</span><span className="text-meesho-green">FREE</span></div>
+          {Number(order.discount) > 0 && (
+            <div className="flex justify-between text-meesho-green"><span>Discount</span><span>− {formatINR(order.discount)}</span></div>
+          )}
+          {Number(order.coupon_discount) > 0 && (
+            <div className="flex justify-between text-meesho-green">
+              <span>Coupon{order.coupon_code ? ` (${order.coupon_code})` : ""}</span>
+              <span>− {formatINR(order.coupon_discount)}</span>
+            </div>
+          )}
+          {Number(order.referral_redeemed) > 0 && (
+            <div className="flex justify-between text-meesho-green"><span>Referral credit</span><span>− {formatINR(order.referral_redeemed)}</span></div>
+          )}
+          <div className="flex justify-between">
+            <span className="text-gray-600">Delivery</span>
+            {Number(order.shipping_charge) > 0 ? <span>{formatINR(order.shipping_charge)}</span> : <span className="text-meesho-green">FREE</span>}
+          </div>
+          {order.show_gst_on_invoice && Number(order.tax_amount) > 0 && (
+            <div className="flex justify-between">
+              <span className="text-gray-600">GST ({Number(order.gst_rate) || 18}%)</span>
+              <span className="text-gray-500">{formatINR(order.tax_amount)} <span className="text-[10px] text-gray-400">incl.</span></span>
+            </div>
+          )}
+          <div className="border-t border-dashed border-gray-200 my-1" />
           <div className="flex justify-between font-bold text-base pt-1"><span>Total</span><span>{formatINR(order.grand_total)}</span></div>
         </div>
       </div>

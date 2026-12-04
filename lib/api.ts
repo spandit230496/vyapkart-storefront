@@ -277,7 +277,13 @@ export interface OrderDetail {
   subtotal: number;
   shipping_charge: number;
   discount: number;
+  coupon_code?: string | null;
+  coupon_discount?: number;
+  referral_redeemed?: number;
   grand_total: number;
+  show_gst_on_invoice?: boolean;
+  gst_rate?: number;
+  tax_amount?: number;
   creation: string;
   shipping_address: ShippingAddress[];
 }
