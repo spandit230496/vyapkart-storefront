@@ -87,18 +87,19 @@ export default function Header() {
 
   return (
     <>
-      {/* Desktop header — logo + actions row */}
+      {/* Desktop header — single tier: logo | search | actions */}
       <header className="hidden md:block bg-[#87ceeb] sticky top-0 z-40">
-        <div className="flex items-center gap-4 px-4 py-2.5 lg:px-8">
+        <div className="flex items-center gap-6 px-4 lg:px-8 py-3">
           <Link href="/" className="shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={config.brand_logo || "/vyapkart-logo-tight.png"}
               alt={config.brand_name || "Vyapkart"}
-              className="w-[200px] h-auto"
+              className="w-[170px] h-auto"
             />
           </Link>
-          <div className="flex-1" />
+          {/* Search — centered, flexible width, single row on desktop */}
+          <div className="flex-1 max-w-2xl">{searchBar}</div>
           <div className="flex items-center gap-5 text-[#1a3b7a] shrink-0">
             <div className="flex items-center gap-2 cursor-pointer">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -149,10 +150,6 @@ export default function Header() {
               )}
             </Link>
           </div>
-        </div>
-        {/* Full-width search bar below the header row (Meesho layout) */}
-        <div className="px-4 lg:px-8 pb-2.5">
-          <div className="w-full">{searchBar}</div>
         </div>
       </header>
 

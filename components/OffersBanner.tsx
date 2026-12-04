@@ -17,12 +17,14 @@ export default function OffersBanner() {
 
   return (
     <section className="max-w-6xl mx-auto px-3 lg:px-6 mt-4">
-      <div className="flex gap-3 overflow-x-auto no-scrollbar snap-x">
+      {/* Mobile: horizontal snap carousel. Desktop (md+): responsive grid so
+          the cards fill the row instead of leaving a big empty gap. */}
+      <div className="flex gap-3 overflow-x-auto no-scrollbar snap-x md:grid md:grid-cols-2 lg:grid-cols-3">
         {offers.map((offer, i) => {
           const inner = (
             <div
               key={i}
-              className="snap-start shrink-0 w-[280px] md:w-[320px] rounded-xl overflow-hidden bg-white border border-gray-100 shadow-sm flex flex-col"
+              className="snap-start shrink-0 w-[280px] md:w-auto rounded-xl overflow-hidden bg-white border border-gray-100 shadow-sm flex flex-col"
             >
               {offer.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
