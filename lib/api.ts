@@ -389,6 +389,14 @@ export interface StorefrontHelpFAQ {
   answer: string;
 }
 
+export interface StorefrontPerk {
+  title: string;
+  subtitle: string;
+  emoji: string;
+  icon_color: string;
+  bg_color: string;
+}
+
 export interface StorefrontConfig {
   brand_name: string;
   brand_tagline: string;
@@ -397,6 +405,18 @@ export interface StorefrontConfig {
   favicon: string;
   offers: StorefrontOffer[];
   wholesale_vendors: StorefrontWholesaleVendor[];
+  // Home page banner
+  show_home_banner: boolean;
+  home_banner_title: string;
+  home_banner_subtitle: string;
+  home_banner_image: string;
+  home_banner_link: string;
+  // Service perks
+  perks: StorefrontPerk[];
+  // Download app banner (top)
+  show_download_app_banner: boolean;
+  download_app_text: string;
+  download_app_link: string;
   support_email: string;
   support_phone: string;
   support_whatsapp: string;

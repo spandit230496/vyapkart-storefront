@@ -5,14 +5,10 @@ import Link from "next/link";
 import { getCategories, getProducts, getDefaultAddress, resolveFileUrl, type Category, type Product, type Address } from "@/lib/api";
 import ProductGrid from "@/components/ProductGrid";
 import OffersBanner from "@/components/OffersBanner";
+import HomeBanner from "@/components/HomeBanner";
 import WholesaleVendors from "@/components/WholesaleVendors";
-
-const BANNERS = [
-  { title: "Free Delivery", subtitle: "On all orders", bg: "bg-red-50", iconBg: "#7d58ba", emoji: "🚚" },
-  { title: "Cash on Delivery", subtitle: "Available", bg: "bg-green-50", iconBg: "#026127", emoji: "💵" },
-  { title: "Easy Returns", subtitle: "7 days", bg: "bg-purple-50", iconBg: "#7D58BA", emoji: "↩️" },
-  { title: "Lowest Prices", subtitle: "Shop smart", bg: "bg-amber-50", iconBg: "#F97316", emoji: "🏷️" },
-];
+import DownloadAppBanner from "@/components/DownloadAppBanner";
+import { useStorefrontBrand } from "@/lib/storefront-brand";
 
 const CATEGORY_EMOJI: Record<string, string> = {
   Fashion: "👗",
@@ -34,6 +30,7 @@ const CATEGORY_EMOJI: Record<string, string> = {
 const CATEGORY_COLORS = ["#F5F5F6", "#F5F5F6", "#F5F5F6", "#F5F5F6", "#F5F5F6", "#F5F5F6", "#F5F5F6", "#F5F5F6", "#F5F5F6", "#F5F5F6"];
 
 export default function HomePage() {
+  const { config } = useStorefrontBrand();
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -73,6 +70,9 @@ export default function HomePage() {
 
   return (
     <div>
+      {/* Download app banner (top) — Vyapkart Settings → Download App Banner */}
+      <DownloadAppBanner />
+
       {/* Category strip (Meesho: horizontally scrolling pills) */}
       <section className="bg-white border-b border-gray-100">
         <div className="max-w-6xl mx-auto px-3 lg:px-6 py-3">
@@ -122,6 +122,9 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* Home page promo banner (Vyapkart Settings → Home Page Banner) */}
+      <HomeBanner />
+
       {/* Dynamic offers carousel (Vyapkart Settings → Storefront Branding) */}
       <OffersBanner />
 
@@ -144,25 +147,27 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* Promo / benefit strip */}
-      <section className="max-w-6xl mx-auto px-3 lg:px-6 mt-3">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          {BANNERS.map((b) => (
-            <div key={b.title} className={`${b.bg} rounded-xl p-4 flex items-center gap-3 border border-black/5`}>
-              <span
-                className="w-9 h-9 rounded-full flex items-center justify-center text-lg shrink-0"
-                style={{ backgroundColor: b.iconBg }}
-              >
-                <span className="drop-shadow">{b.emoji}</span>
-              </span>
-              <div>
-                <div className="font-bold text-sm leading-tight text-gray-900">{b.title}</div>
-                <div className="text-xs text-gray-500">{b.subtitle}</div>
+      {/* Promo / benefit strip — editable via Vyapkart Settings → Service Perks */}
+      {config.perks && config.perks.length > 0 && (
+        <section className="max-w-6xl mx-auto px-3 lg:px-6 mt-3">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {config.perks.map((b, i) => (
+              <div key={i} className={`${b.bg_color || "bg-white"} rounded-xl p-4 flex items-center gap-3 border border-black/5`}>
+                <span
+                  className="w-9 h-9 rounded-full flex items-center justify-center text-lg shrink-0"
+                  style={{ backgroundColor: b.icon_color || "#7d58ba" }}
+                >
+                  <span className="drop-shadow">{b.emoji || "✨"}</span>
+                </span>
+                <div>
+                  <div className="font-bold text-sm leading-tight text-gray-900">{b.title}</div>
+                  <div className="text-xs text-gray-500">{b.subtitle}</div>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
-      </section>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Homepage wholesale vendors section (Vyapkart Settings → Storefront Branding) */}
       <WholesaleVendors />
