@@ -253,19 +253,22 @@ export default function OrderDetailPage() {
                 {returnRequests.length > 0 ? `${returnRequests.length} request(s) for this order` : "Need to return or replace an item? Start a request."}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setReturnType("Return");
-                setReturnItems({});
-                setReturnReason("");
-                setReturnError(null);
-                setShowReturnModal(true);
-              }}
-              className="px-4 py-2 rounded-md text-sm font-semibold bg-meesho-pink text-white hover:bg-meesho-pink-bright"
-            >
-              Return / Replace
-            </button>
+            {/* Once a return/replace is already initiated (Pending/Approved/Completed), hide the button so it can't be requested again. */}
+            {!returnRequests.some((rr) => ["Pending", "Approved", "Completed"].includes(rr.status)) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setReturnType("Return");
+                  setReturnItems({});
+                  setReturnReason("");
+                  setReturnError(null);
+                  setShowReturnModal(true);
+                }}
+                className="px-4 py-2 rounded-md text-sm font-semibold bg-meesho-pink text-white hover:bg-meesho-pink-bright"
+              >
+                Return / Replace
+              </button>
+            )}
           </div>
           {returnRequests.length > 0 && (
             <div className="mt-3 space-y-2">

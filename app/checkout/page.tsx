@@ -630,8 +630,8 @@ export default function CheckoutPage() {
               ))}
             </div>
 
-            {/* Referral credit redemption */}
-            {user && referralLoaded && referralEarned > 0 && (
+            {/* Referral credit redemption — only when there is a redeemable balance */}
+            {user && referralLoaded && referralBalance > 0 && (
               <div className={`mb-3 p-3 rounded-lg border ${redeemReferral ? "border-meesho-pink bg-meesho-pink-light" : "border-gray-200"}`}>
                 <label className="flex items-start gap-2 cursor-pointer">
                   <input
@@ -639,7 +639,6 @@ export default function CheckoutPage() {
                     checked={redeemReferral}
                     onChange={(e) => setRedeemReferral(e.target.checked)}
                     className="mt-0.5 accent-meesho-pink"
-                    disabled={referralBalance <= 0}
                   />
                   <div className="flex-1">
                     <div className="text-sm font-bold text-gray-800 flex items-center gap-1.5">
@@ -647,10 +646,12 @@ export default function CheckoutPage() {
                       <span className="text-[10px] font-bold text-meesho-pink bg-white border border-meesho-pink rounded px-1.5 py-0.5">EARNED {formatINR(referralEarned)}</span>
                     </div>
                     <div className="text-xs text-gray-600 mt-0.5">
-                      {referralBalance > 0 ? (
-                        <>Apply {formatINR(referralDiscount)} from your {formatINR(referralBalance)} available balance to this order.</>
+                      {redeemReferral ? (
+                        <span className="font-semibold text-meesho-green">
+                          {formatINR(referralDiscount)} applied — {formatINR(referralBalance - referralDiscount)} left
+                        </span>
                       ) : (
-                        <>You've used all {formatINR(referralEarned)} of your referral credit.</>
+                        <>Apply {formatINR(referralDiscount)} from your {formatINR(referralBalance)} available balance to this order.</>
                       )}
                     </div>
                   </div>
