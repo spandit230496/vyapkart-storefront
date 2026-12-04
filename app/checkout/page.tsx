@@ -14,6 +14,7 @@ import {
   saveCustomerAddress,
   validateCoupon,
   listAvailableCoupons,
+  getReferralBalance,
   createRazorpayOrderForCheckout,
   verifyRazorpayPayment,
   type Address,
@@ -100,6 +101,12 @@ export default function CheckoutPage() {
   const [availableCoupons, setAvailableCoupons] = useState<AvailableCoupon[]>([]);
   const [couponsLoading, setCouponsLoading] = useState(false);
 
+  // Referral redemption state
+  const [referralBalance, setReferralBalance] = useState<number>(0);
+  const [referralEarned, setReferralEarned] = useState<number>(0);
+  const [redeemReferral, setRedeemReferral] = useState(false);
+  const [referralLoaded, setReferralLoaded] = useState(false);
+
   const loadAddresses = useCallback(async () => {
     try {
       const res = await getCustomerAddresses();
@@ -144,9 +151,26 @@ export default function CheckoutPage() {
       .then((u) => {
         if (!alive) return;
         setUser(u);
-        if (u) loadAddresses();
+        if (u) {
+          loadAddresses();
+          // Fetch the redeemable referral credit.
+          getReferralBalance()
+            .then((rb) => {
+              if (!alive) return;
+              setReferralBalance(Number(rb.balance) || 0);
+              setReferralEarned(Number(rb.earned) || 0);
+            })
+            .catch(() => setReferralBalance(0))
+            .finally(() => alive && setReferralLoaded(true));
+        } else {
+          setReferralLoaded(true);
+        }
       })
-      .catch(() => alive && setUser(null));
+      .catch(() => {
+        if (!alive) return;
+        setUser(null);
+        setReferralLoaded(true);
+      });
     return () => {
       alive = false;
     };
@@ -170,7 +194,9 @@ export default function CheckoutPage() {
 
   // Coupon discount is subtracted server-side; reflect it live in the summary.
   const couponDiscount = appliedCoupon?.discount || 0;
-  const payableTotal = Math.max(0, Number(subtotal || 0) - couponDiscount);
+  // Referral credit applied against this order (capped at the payable amount).
+  const referralDiscount = redeemReferral ? Math.min(referralBalance, Math.max(0, Number(subtotal || 0) - couponDiscount)) : 0;
+  const payableTotal = Math.max(0, Number(subtotal || 0) - couponDiscount - referralDiscount);
 
   const update = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -325,6 +351,7 @@ export default function CheckoutPage() {
         address_id: addressId,
         items: items.map((i) => ({ product: i.product.name, qty: i.qty })),
         coupon_code: appliedCoupon?.code,
+        referral_redeem: referralDiscount || undefined,
       };
 
       let orderName: string = "";
@@ -602,11 +629,43 @@ export default function CheckoutPage() {
                 </div>
               ))}
             </div>
+
+            {/* Referral credit redemption */}
+            {user && referralLoaded && referralEarned > 0 && (
+              <div className={`mb-3 p-3 rounded-lg border ${redeemReferral ? "border-meesho-pink bg-meesho-pink-light" : "border-gray-200"}`}>
+                <label className="flex items-start gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={redeemReferral}
+                    onChange={(e) => setRedeemReferral(e.target.checked)}
+                    className="mt-0.5 accent-meesho-pink"
+                    disabled={referralBalance <= 0}
+                  />
+                  <div className="flex-1">
+                    <div className="text-sm font-bold text-gray-800 flex items-center gap-1.5">
+                      Redeem referral credit
+                      <span className="text-[10px] font-bold text-meesho-pink bg-white border border-meesho-pink rounded px-1.5 py-0.5">EARNED {formatINR(referralEarned)}</span>
+                    </div>
+                    <div className="text-xs text-gray-600 mt-0.5">
+                      {referralBalance > 0 ? (
+                        <>Apply {formatINR(referralDiscount)} from your {formatINR(referralBalance)} available balance to this order.</>
+                      ) : (
+                        <>You've used all {formatINR(referralEarned)} of your referral credit.</>
+                      )}
+                    </div>
+                  </div>
+                </label>
+              </div>
+            )}
+
             <div className="space-y-2 text-sm border-t border-gray-100 pt-3">
               <div className="flex justify-between"><span className="text-gray-600">Price ({count} items)</span><span>{formatINR(mrpTotal)}</span></div>
               <div className="flex justify-between text-meesho-green"><span>Discount</span><span>− {formatINR(discount)}</span></div>
               {couponDiscount > 0 && (
                 <div className="flex justify-between text-meesho-green"><span>Coupon ({appliedCoupon?.code})</span><span>− {formatINR(couponDiscount)}</span></div>
+              )}
+              {referralDiscount > 0 && (
+                <div className="flex justify-between text-meesho-green"><span>Referral credit</span><span>− {formatINR(referralDiscount)}</span></div>
               )}
               <div className="flex justify-between"><span className="text-gray-600">Delivery</span><span className="text-meesho-green">FREE</span></div>
               <div className="border-t border-dashed border-gray-200 my-1" />

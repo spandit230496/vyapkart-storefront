@@ -436,9 +436,21 @@ export interface ReferralInfo {
   reward_percentage: number;
   welcome_bonus: number;
   referred_by: string;
+  /** Amount of earned referral credit still redeemable against orders. */
+  redeemable: number;
 }
 
 export const getReferralInfo = () => api<ReferralInfo>("vyapcart.api.get_referral_info");
+
+/** Redeemable referral credit for the logged-in customer. */
+export interface ReferralBalance {
+  balance: number;
+  earned: number;
+  redeemed: number;
+  message?: string;
+}
+
+export const getReferralBalance = () => api<ReferralBalance>("vyapcart.api.get_referral_balance");
 
 /* ------------------------------------------------------------------ */
 /* Wholesale (B2B) listing — IndiaMART-style seller cards              */
@@ -595,6 +607,7 @@ export const verifyRazorpayPayment = (payload: {
   coupon_code?: string;
   shipping_charge?: number;
   discount?: number;
+  referral_redeem?: number;
 }) =>
   api<{ success: boolean; transaction: string; payment_id: string; order: string }>(
     "vyapcart.api.verify_razorpay_payment",
