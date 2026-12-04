@@ -332,6 +332,15 @@ export const getProducts = (
 ) =>
   api<{ products: Product[]; total?: number; has_more?: boolean }>("vyapcart.api.get_products", { params });
 
+export interface HomeSections {
+  top_products: Product[];
+  new_arrivals: Product[];
+  best_sellers: Product[];
+}
+
+export const getHomeSections = (limit = 8) =>
+  api<HomeSections>("vyapcart.api.get_home_sections", { params: { limit } });
+
 export const getProduct = (product: string) =>
   api<ProductDetail>("vyapcart.api.get_product", { params: { product } });
 

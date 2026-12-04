@@ -2,12 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { getCategories, getProducts, getDefaultAddress, resolveFileUrl, type Category, type Product, type Address } from "@/lib/api";
+import { getCategories, getProducts, getDefaultAddress, getHomeSections, resolveFileUrl, type Category, type Product, type Address, type HomeSections } from "@/lib/api";
 import ProductGrid from "@/components/ProductGrid";
 import OffersBanner from "@/components/OffersBanner";
 import HomeBanner from "@/components/HomeBanner";
 import WholesaleVendors from "@/components/WholesaleVendors";
 import DownloadAppBanner from "@/components/DownloadAppBanner";
+import HomeSection from "@/components/HomeSection";
 import { useStorefrontBrand } from "@/lib/storefront-brand";
 
 const CATEGORY_EMOJI: Record<string, string> = {
@@ -33,17 +34,19 @@ export default function HomePage() {
   const { config } = useStorefrontBrand();
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [sections, setSections] = useState<HomeSections | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [deliverTo, setDeliverTo] = useState<Address | null>(null);
 
   useEffect(() => {
     let alive = true;
-    Promise.all([getCategories(), getProducts({ limit: 40 })])
-      .then(([cat, prod]) => {
+    Promise.all([getCategories(), getProducts({ limit: 40 }), getHomeSections(8)])
+      .then(([cat, prod, sec]) => {
         if (!alive) return;
         setCategories(cat.categories || []);
         setProducts(prod.products || []);
+        setSections(sec);
       })
       .catch((e) => alive && setError(e.message))
       .finally(() => alive && setLoading(false));
@@ -171,6 +174,11 @@ export default function HomePage() {
 
       {/* Homepage wholesale vendors section (Vyapkart Settings → Storefront Branding) */}
       <WholesaleVendors />
+
+      {/* Curated product sections — same card theme as the main grid */}
+      <HomeSection title="Top Products" icon="⭐" products={sections?.top_products || []} href="/search?sort=rating_desc" />
+      <HomeSection title="New Arrivals" icon="🆕" products={sections?.new_arrivals || []} href="/search?sort=newest" />
+      <HomeSection title="Best Sellers" icon="🔥" products={sections?.best_sellers || []} href="/search" />
 
       {/* Product grid */}
       <section className="max-w-6xl mx-auto px-3 lg:px-6 mt-6">
