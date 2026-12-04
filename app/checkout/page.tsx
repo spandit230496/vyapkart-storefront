@@ -18,6 +18,7 @@ import {
   createRazorpayOrderForCheckout,
   verifyRazorpayPayment,
   getOrderByPayment,
+  getOrderByRzOrder,
   type Address,
   type AvailableCoupon,
 } from "@/lib/api";
@@ -293,6 +294,31 @@ export default function CheckoutPage() {
     }
     return new Promise<boolean>((resolve, reject) => {
       let rzInstance: any = null;
+      // Try to recover a captured payment whose verify response was lost or
+      // whose Razorpay dialog reported a spurious failure. Tries the payment id
+      // first (if Razorpay handed one back), then the Razorpay ORDER id which
+      // the checkout always holds — the generic "Something went wrong" dialog
+      // (after PhonePe) may not include a payment_id.
+      const recover = async (paymentId?: string): Promise<any> => {
+        const rzOrderId = orderResp.order_id;
+        if (paymentId) {
+          try {
+            const rec = await getOrderByPayment(paymentId);
+            if (rec?.order) return rec;
+          } catch {
+            /* try next */
+          }
+        }
+        if (rzOrderId) {
+          try {
+            const rec = await getOrderByRzOrder(rzOrderId);
+            if (rec?.order) return rec;
+          } catch {
+            /* none */
+          }
+        }
+        return null;
+      };
       const finishSuccess = async (resp: any) => {
         try {
           await onVerified(resp);
@@ -301,15 +327,11 @@ export default function CheckoutPage() {
           // If the verify call failed but the payment was actually captured
           // server-side (slow network lost the response), recover the order
           // instead of showing a false "not placed" error.
-          try {
-            const rec = await getOrderByPayment(resp?.razorpay_payment_id);
-            if (rec?.order) {
-              await onVerified({ ...resp, _recovered: true, _recoveredOrder: rec });
-              resolve(true);
-              return;
-            }
-          } catch {
-            /* fall through to reject */
+          const rec = await recover(resp?.razorpay_payment_id);
+          if (rec) {
+            await onVerified({ ...resp, _recovered: true, _recoveredOrder: rec });
+            resolve(true);
+            return;
           }
           reject(new Error(e.message || "Payment verification failed."));
         }
@@ -326,7 +348,23 @@ export default function CheckoutPage() {
           void finishSuccess(response);
         },
         modal: {
-          ondismiss: () => resolve(false),
+          ondismiss: async () => {
+            // The user closed the Razorpay modal (GO BACK). The payment may
+            // still have been captured server-side (e.g. the success dialog
+            // errored before redirect). Recover before declaring failure.
+            try {
+              const rec = await recover("");
+              if (rec) {
+                rzInstance?.close?.();
+                await onVerified({ _recovered: true, _recoveredOrder: rec } as any);
+                resolve(true);
+                return;
+              }
+            } catch {
+              /* no recovery */
+            }
+            resolve(false);
+          },
         },
         theme: { color: "#7d58ba" },
       });
@@ -341,37 +379,26 @@ export default function CheckoutPage() {
           resp?.razorpay_payment_id ||
           resp?.payment_id ||
           "";
-        try {
-          if (pid) {
-            const rec = await getOrderByPayment(pid);
-            if (rec?.order) {
-              rzInstance?.close?.();
-              await onVerified({ razorpay_payment_id: pid, _recovered: true, _recoveredOrder: rec } as any);
-              resolve(true);
-              return;
-            }
-          }
-        } catch {
-          /* fall through to reject */
+        const rec = await recover(pid);
+        if (rec) {
+          rzInstance?.close?.();
+          await onVerified({ razorpay_payment_id: pid, _recovered: true, _recoveredOrder: rec } as any);
+          resolve(true);
+          return;
         }
         reject(new Error(resp?.error?.description || "Payment failed. Please try again."));
       });
       // Also recover on Razorpay's generic error dialog (e.g. "Something went
-      // wrong" after PhonePe) — the payment may still have been captured.
+      // wrong" after PhonePe) — the payment may still have been captured. Here
+      // Razorpay often does NOT pass a payment_id, so we rely on the order id.
       rz.on("error", async (resp: any) => {
         const pid = resp?.error?.metadata?.payment_id || resp?.razorpay_payment_id || "";
-        try {
-          if (pid) {
-            const rec = await getOrderByPayment(pid);
-            if (rec?.order) {
-              rzInstance?.close?.();
-              await onVerified({ razorpay_payment_id: pid, _recovered: true, _recoveredOrder: rec } as any);
-              resolve(true);
-              return;
-            }
-          }
-        } catch {
-          /* fall through */
+        const rec = await recover(pid);
+        if (rec) {
+          rzInstance?.close?.();
+          await onVerified({ razorpay_payment_id: pid, _recovered: true, _recoveredOrder: rec } as any);
+          resolve(true);
+          return;
         }
       });
       rz.open();

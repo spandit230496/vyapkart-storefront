@@ -630,6 +630,15 @@ export const getOrderByPayment = (payment_id: string) =>
     { params: { payment_id } }
   );
 
+/** Recovery helper: find the customer's Paid order by the Razorpay ORDER id.
+ *  The checkout always holds the `razorpay_order_id`, even when the Razorpay
+ *  error dialog doesn't hand back a `payment_id`. */
+export const getOrderByRzOrder = (razorpay_order_id: string) =>
+  api<{ order: string | null; public_order_number?: string; grand_total?: number; payment_status?: string }>(
+    "vyapcart.api.get_order_by_rz_order",
+    { params: { razorpay_order_id } }
+  );
+
 /** The customer's payment ledger (success + failed, with transaction ids). */
 export const getPaymentTransactions = () =>
   api<{ payments: PaymentTransaction[] }>("vyapcart.api.get_payment_transactions");
