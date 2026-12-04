@@ -175,10 +175,15 @@ export default function HomePage() {
       {/* Homepage wholesale vendors section (Vyapkart Settings → Storefront Branding) */}
       <WholesaleVendors />
 
-      {/* Curated product sections — same card theme as the main grid */}
-      <HomeSection title="Top Products" icon="⭐" products={sections?.top_products || []} href="/search?section=top" />
-      <HomeSection title="New Arrivals" icon="🆕" products={sections?.new_arrivals || []} href="/search?section=new" />
-      <HomeSection title="Best Sellers" icon="🔥" products={sections?.best_sellers || []} href="/search?section=best" />
+      {/* Curated product sections — same card theme as the main grid.
+          Hidden entirely when Vyapkart Settings → Curated Sections → Show Curated Sections is off. */}
+      {config.show_home_sections && (
+        <>
+          <HomeSection title="Top Products" icon="⭐" products={sections?.top_products || []} href="/search?section=top" />
+          <HomeSection title="New Arrivals" icon="🆕" products={sections?.new_arrivals || []} href="/search?section=new" />
+          <HomeSection title="Best Sellers" icon="🔥" products={sections?.best_sellers || []} href="/search?section=best" />
+        </>
+      )}
 
       {/* Product grid */}
       <section className="max-w-6xl mx-auto px-3 lg:px-6 mt-6">

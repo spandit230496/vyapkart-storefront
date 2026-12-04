@@ -427,6 +427,8 @@ export interface StorefrontConfig {
   home_banner_subtitle: string;
   home_banner_image: string;
   home_banner_link: string;
+  // Curated sections (Top / New / Best) visibility
+  show_home_sections: boolean;
   // Service perks
   perks: StorefrontPerk[];
   // Download app banner (top)

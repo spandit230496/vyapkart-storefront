@@ -27,6 +27,7 @@ const FALLBACK: StorefrontConfig = {
   home_banner_subtitle: "",
   home_banner_image: "",
   home_banner_link: "",
+  show_home_sections: true,
   perks: [
     { title: "Free Delivery", subtitle: "On all orders", emoji: "🚚", icon_color: "#7d58ba", bg_color: "bg-red-50" },
     { title: "Cash on Delivery", subtitle: "Available", emoji: "💵", icon_color: "#026127", bg_color: "bg-green-50" },
