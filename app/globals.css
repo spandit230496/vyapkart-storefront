@@ -3,10 +3,10 @@
 :root {
   --background: #ffffff;
   --foreground: #212121;
-  /* Vyapkart brand palette — sky blue header + logo blue/orange */
-  --meesho-pink: #5fb8e3;
-  --meesho-pink-dark: #5fb8e3;
-  --meesho-pink-bright: #a5d8f2;
+  /* Vyapkart brand palette — navy primary CTAs + sky-blue header/logo */
+  --meesho-pink: #14305f;
+  --meesho-pink-dark: #14305f;
+  --meesho-pink-bright: #1d3f7a;
   --meesho-pink-light: #e8f6fc;
   --meesho-slate: #414154;
   --meesho-teal: #5aabc2;
