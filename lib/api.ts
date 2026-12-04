@@ -621,6 +621,15 @@ export const verifyRazorpayPayment = (payload: {
 export const getRazorpayPublicKey = () =>
   api<{ key_id: string; enabled: boolean }>("vyapcart.api.get_razorpay_public_key");
 
+/** Recovery helper: find the order for a payment that succeeded server-side but
+ *  whose verify response was lost on the client (slow network). Returns the
+ *  order + public number + total, or `{ order: null }` if none. */
+export const getOrderByPayment = (payment_id: string) =>
+  api<{ order: string | null; public_order_number?: string; grand_total?: number; payment_status?: string }>(
+    "vyapcart.api.get_order_by_payment",
+    { params: { payment_id } }
+  );
+
 /** The customer's payment ledger (success + failed, with transaction ids). */
 export const getPaymentTransactions = () =>
   api<{ payments: PaymentTransaction[] }>("vyapcart.api.get_payment_transactions");

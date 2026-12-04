@@ -17,6 +17,7 @@ import {
   getReferralBalance,
   createRazorpayOrderForCheckout,
   verifyRazorpayPayment,
+  getOrderByPayment,
   type Address,
   type AvailableCoupon,
 } from "@/lib/api";
@@ -303,6 +304,19 @@ export default function CheckoutPage() {
             await onVerified(response);
             resolve(true);
           } catch (e: any) {
+            // If the verify call failed but the payment was actually captured
+            // server-side (slow network lost the response), recover the order
+            // instead of showing a false "not placed" error.
+            try {
+              const rec = await getOrderByPayment(response?.razorpay_payment_id);
+              if (rec?.order) {
+                await onVerified({ ...response, _recovered: true, _recoveredOrder: rec });
+                resolve(true);
+                return;
+              }
+            } catch {
+              /* fall through to reject */
+            }
             reject(new Error(e.message || "Payment verification failed."));
           }
         },
@@ -372,6 +386,15 @@ export default function CheckoutPage() {
         // payment does the server create the marketplace order. If the user
         // dismisses or payment fails, NO order is placed.
         const paid = await payWithRazorpay(payableTotal, async (resp) => {
+          // Recovery path: the verify response was lost, but getOrderByPayment
+          // found the order already created server-side. Use that order info.
+          if ((resp as any)._recovered && (resp as any)._recoveredOrder) {
+            const rec = (resp as any)._recoveredOrder;
+            orderName = rec.order;
+            publicOrderNumber = rec.public_order_number || "";
+            grandTotal = rec.grand_total ?? payableTotal;
+            return;
+          }
           const verified = await verifyRazorpayPayment({
             order: null,
             razorpay_order_id: resp.razorpay_order_id,
