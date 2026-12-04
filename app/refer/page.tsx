@@ -145,7 +145,7 @@ export default function ReferPage() {
             <div className="text-[11px] text-gray-500">Earned</div>
           </div>
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-3 text-center">
-            <div className="text-xl font-bold text-gray-900">{info?.code || "—"}</div>
+            <div className="text-xl font-bold text-gray-900 break-all leading-tight">{info?.code || "—"}</div>
             <div className="text-[11px] text-gray-500">Your code</div>
           </div>
         </div>
@@ -153,7 +153,7 @@ export default function ReferPage() {
         {/* Share link box */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 mt-4">
           <div className="text-xs font-semibold text-gray-600 mb-2">Your shareable link</div>
-          <div className="bg-gray-50 rounded-md px-3 py-2 text-xs text-gray-700 font-mono break-all">
+          <div className="bg-gray-50 rounded-md px-3 py-2 text-xs text-gray-700 font-mono break-words whitespace-normal overflow-hidden">
             {link}
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">
