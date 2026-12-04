@@ -147,7 +147,14 @@ export default function TrackingTimeline({ logistics }: { logistics?: LogisticsT
             )}
             {status === "In Transit" && (
               <div className="text-xs text-gray-500">
-                Your parcel is moving through our network.
+                {logistics.logistics_provider ? (
+                  <>
+                    Your parcel is on the move with{" "}
+                    <span className="font-semibold text-gray-800">{logistics.logistics_provider}</span>.
+                  </>
+                ) : (
+                  "Your parcel is moving through our network."
+                )}
               </div>
             )}
           </div>
