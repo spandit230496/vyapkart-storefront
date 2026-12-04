@@ -292,6 +292,28 @@ export default function CheckoutPage() {
       throw new Error("Could not create the payment. Please try again.");
     }
     return new Promise<boolean>((resolve, reject) => {
+      let rzInstance: any = null;
+      const finishSuccess = async (resp: any) => {
+        try {
+          await onVerified(resp);
+          resolve(true);
+        } catch (e: any) {
+          // If the verify call failed but the payment was actually captured
+          // server-side (slow network lost the response), recover the order
+          // instead of showing a false "not placed" error.
+          try {
+            const rec = await getOrderByPayment(resp?.razorpay_payment_id);
+            if (rec?.order) {
+              await onVerified({ ...resp, _recovered: true, _recoveredOrder: rec });
+              resolve(true);
+              return;
+            }
+          } catch {
+            /* fall through to reject */
+          }
+          reject(new Error(e.message || "Payment verification failed."));
+        }
+      };
       const rz = new (window as any).Razorpay({
         key: orderResp.key_id,
         amount: orderResp.amount,
@@ -299,34 +321,58 @@ export default function CheckoutPage() {
         name: brandName,
         description: `Order payment`,
         order_id: orderResp.order_id,
-        handler: async (response: any) => {
-          try {
-            await onVerified(response);
-            resolve(true);
-          } catch (e: any) {
-            // If the verify call failed but the payment was actually captured
-            // server-side (slow network lost the response), recover the order
-            // instead of showing a false "not placed" error.
-            try {
-              const rec = await getOrderByPayment(response?.razorpay_payment_id);
-              if (rec?.order) {
-                await onVerified({ ...response, _recovered: true, _recoveredOrder: rec });
-                resolve(true);
-                return;
-              }
-            } catch {
-              /* fall through to reject */
-            }
-            reject(new Error(e.message || "Payment verification failed."));
-          }
+        handler: (response: any) => {
+          rzInstance?.close?.();
+          void finishSuccess(response);
         },
         modal: {
           ondismiss: () => resolve(false),
         },
         theme: { color: "#7d58ba" },
       });
-      rz.on("payment.failed", (resp: any) => {
+      rzInstance = rz;
+      rz.on("payment.failed", async (resp: any) => {
+        // Razorpay may report a failure even when the payment was actually
+        // captured (transient redirect/network error). If the order exists
+        // server-side, recover and treat it as success — do NOT reject.
+        const pid =
+          resp?.error?.metadata?.payment_id ||
+          resp?.error?.metadata?.paymentId ||
+          resp?.razorpay_payment_id ||
+          resp?.payment_id ||
+          "";
+        try {
+          if (pid) {
+            const rec = await getOrderByPayment(pid);
+            if (rec?.order) {
+              rzInstance?.close?.();
+              await onVerified({ razorpay_payment_id: pid, _recovered: true, _recoveredOrder: rec } as any);
+              resolve(true);
+              return;
+            }
+          }
+        } catch {
+          /* fall through to reject */
+        }
         reject(new Error(resp?.error?.description || "Payment failed. Please try again."));
+      });
+      // Also recover on Razorpay's generic error dialog (e.g. "Something went
+      // wrong" after PhonePe) — the payment may still have been captured.
+      rz.on("error", async (resp: any) => {
+        const pid = resp?.error?.metadata?.payment_id || resp?.razorpay_payment_id || "";
+        try {
+          if (pid) {
+            const rec = await getOrderByPayment(pid);
+            if (rec?.order) {
+              rzInstance?.close?.();
+              await onVerified({ razorpay_payment_id: pid, _recovered: true, _recoveredOrder: rec } as any);
+              resolve(true);
+              return;
+            }
+          }
+        } catch {
+          /* fall through */
+        }
       });
       rz.open();
     });
