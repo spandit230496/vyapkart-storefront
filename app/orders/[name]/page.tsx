@@ -10,9 +10,12 @@ import {
   rateProduct,
   rateVendor,
   resolveFileUrl,
+  createReturnRequest,
+  getReturnRequests,
   type OrderDetail,
   type OrderDetailResponse,
   type MyRating,
+  type ReturnRequest,
 } from "@/lib/api";
 import { formatINR } from "@/lib/format";
 import StarRating from "@/components/StarRating";
@@ -49,6 +52,15 @@ export default function OrderDetailPage() {
   const [savingVendor, setSavingVendor] = useState<string | null>(null);
   const [vendorDrafts, setVendorDrafts] = useState<Record<string, { rating: number; review: string }>>({});
 
+  // Return / Replace / Refund state
+  const [returnRequests, setReturnRequests] = useState<ReturnRequest[]>([]);
+  const [showReturnModal, setShowReturnModal] = useState(false);
+  const [returnType, setReturnType] = useState<"Return" | "Replace">("Return");
+  const [returnReason, setReturnReason] = useState("");
+  const [returnItems, setReturnItems] = useState<Record<string, number>>({});
+  const [submittingReturn, setSubmittingReturn] = useState(false);
+  const [returnError, setReturnError] = useState<string | null>(null);
+
   useEffect(() => {
     if (!params?.name) return;
     let alive = true;
@@ -57,6 +69,10 @@ export default function OrderDetailPage() {
       .then((d) => {
         if (!alive) return;
         setData(d);
+        // Load the customer's existing return/replace requests for this order.
+        getReturnRequests(d.order?.name || params.name)
+          .then((rr) => alive && setReturnRequests(rr.requests || []))
+          .catch(() => {});
         // Load the customer's existing ratings for these products.
         const prods = (d.items || []).map((it) => it.product).filter(Boolean);
         const vends = (d.items || []).map((it) => it.vendor).filter((v): v is string => !!v);
@@ -132,6 +148,43 @@ export default function OrderDetailPage() {
     }
   };
 
+  const submitReturn = async () => {
+    if (!data) return;
+    setReturnError(null);
+    const selected = Object.entries(returnItems)
+      .filter(([, qty]) => qty > 0)
+      .map(([product, qty]) => ({ product, qty }));
+    if (selected.length === 0) {
+      setReturnError("Select at least one item.");
+      return;
+    }
+    if (!returnReason.trim()) {
+      setReturnError("Please tell us the reason.");
+      return;
+    }
+    setSubmittingReturn(true);
+    try {
+      const res = await createReturnRequest(
+        data.order.name,
+        returnType,
+        returnReason.trim(),
+        selected
+      );
+      setShowReturnModal(false);
+      setReturnReason("");
+      setReturnItems({});
+      // Refresh the request list.
+      getReturnRequests(data.order.name)
+        .then((rr) => setReturnRequests(rr.requests || []))
+        .catch(() => {});
+      alert(`Your ${returnType.toLowerCase()} request ${res.name} was submitted. Refund: ${formatINR(res.refund_amount || 0)}`);
+    } catch (e: any) {
+      setReturnError(e?.message || "Could not submit the request.");
+    } finally {
+      setSubmittingReturn(false);
+    }
+  };
+
   if (loading) {
     return <div className="max-w-3xl mx-auto px-4 py-20 text-center text-gray-400">Loading order…</div>;
   }
@@ -150,6 +203,9 @@ export default function OrderDetailPage() {
   const date = order.creation ? new Date(order.creation).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
   // Ratings are only allowed once the order is fulfilled.
   const canRate = order.status === "Completed";
+  // Return / replacement is only available once the order is delivered.
+  const isDelivered = (order.fulfillment_status || order.status) === "Delivered";
+  const orderName = order.name;
 
   return (
     <div className="max-w-3xl mx-auto px-3 lg:px-6 py-4">
@@ -186,6 +242,51 @@ export default function OrderDetailPage() {
 
       {/* Tracking timeline — shows logistics steps, warehouse, current status */}
       <TrackingTimeline logistics={data.logistics} />
+
+      {/* Return / Replace / Refund — only for delivered orders */}
+      {isDelivered && (
+        <div className="bg-white border border-gray-100 rounded-lg p-4 mt-4">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <h2 className="font-bold text-gray-900">Return / Refund</h2>
+              <p className="text-xs text-gray-500 mt-0.5">
+                {returnRequests.length > 0 ? `${returnRequests.length} request(s) for this order` : "Need to return or replace an item? Start a request."}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setReturnType("Return");
+                setReturnItems({});
+                setReturnReason("");
+                setReturnError(null);
+                setShowReturnModal(true);
+              }}
+              className="px-4 py-2 rounded-md text-sm font-semibold bg-meesho-pink text-white hover:bg-meesho-pink-bright"
+            >
+              Return / Replace
+            </button>
+          </div>
+          {returnRequests.length > 0 && (
+            <div className="mt-3 space-y-2">
+              {returnRequests.map((rr) => (
+                <div key={rr.name} className="border border-gray-100 rounded-md p-2.5 text-sm">
+                  <div className="flex items-center justify-between">
+                    <span className="font-medium text-gray-800">{rr.request_type} · {rr.name}</span>
+                    <span className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${rr.status === "Approved" || rr.status === "Completed" ? "bg-green-100 text-green-700" : rr.status === "Rejected" || rr.status === "Cancelled" ? "bg-red-100 text-red-700" : "bg-meesho-yellow text-gray-900"}`}>
+                      {rr.status}
+                    </span>
+                  </div>
+                  {rr.refund_amount > 0 && (
+                    <div className="text-xs text-gray-500 mt-1">Refund: <span className="font-semibold text-meesho-green">{formatINR(rr.refund_amount)}</span></div>
+                  )}
+                  {rr.reason && <div className="text-xs text-gray-500 mt-0.5 line-clamp-1">Reason: {rr.reason}</div>}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="bg-white border border-gray-100 rounded-lg p-4">
         <h2 className="font-bold text-gray-900 mb-3">Items</h2>
@@ -347,6 +448,80 @@ export default function OrderDetailPage() {
                 </div>
               );
             })}
+          </div>
+        </div>
+      )}
+
+      {/* Return / Replace modal */}
+      {showReturnModal && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setShowReturnModal(false)}>
+          <div
+            className="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="sticky top-0 bg-white border-b border-gray-100 px-4 py-3 flex items-center justify-between">
+              <h2 className="font-bold text-gray-900">Request {returnType}</h2>
+              <button type="button" onClick={() => setShowReturnModal(false)} className="text-gray-400 hover:text-gray-600 text-xl leading-none">×</button>
+            </div>
+            <div className="p-4 space-y-4">
+              <div>
+                <div className="text-xs font-semibold text-gray-500 mb-2">Request type</div>
+                <div className="grid grid-cols-2 gap-2">
+                  {(["Return", "Replace"] as const).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setReturnType(t)}
+                      className={`py-2 rounded-md text-sm font-semibold border transition-colors ${returnType === t ? "border-meesho-pink bg-meesho-pink-light text-meesho-pink" : "border-gray-200 text-gray-600 hover:border-gray-300"}`}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <div className="text-xs font-semibold text-gray-500 mb-2">Items to {returnType.toLowerCase()}</div>
+                <div className="space-y-2">
+                  {items.map((it) => (
+                    <label key={it.product} className="flex items-center gap-3 p-2.5 border border-gray-100 rounded-md cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={(returnItems[it.product] || 0) > 0}
+                        onChange={(e) => setReturnItems((prev) => ({ ...prev, [it.product]: e.target.checked ? it.qty : 0 }))}
+                        className="accent-meesho-pink"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm text-gray-800 line-clamp-1">{it.item_name}</div>
+                        <div className="text-xs text-gray-500">Qty {it.qty} · {formatINR(it.amount)}</div>
+                      </div>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <div className="text-xs font-semibold text-gray-500 mb-1.5">Reason *</div>
+                <textarea
+                  value={returnReason}
+                  onChange={(e) => setReturnReason(e.target.value)}
+                  placeholder="Why do you want to return or replace this item?"
+                  rows={3}
+                  className="w-full text-sm border border-gray-200 rounded-md px-3 py-2 outline-none focus:border-meesho-pink resize-none"
+                />
+              </div>
+
+              {returnError && <div className="text-xs text-meesho-red bg-meesho-pink-light p-2 rounded">{returnError}</div>}
+
+              <button
+                type="button"
+                onClick={submitReturn}
+                disabled={submittingReturn}
+                className="w-full py-3 rounded-md font-bold text-white bg-meesho-pink hover:bg-meesho-pink-bright disabled:opacity-60"
+              >
+                {submittingReturn ? "Submitting…" : `Submit ${returnType} Request`}
+              </button>
+            </div>
           </div>
         </div>
       )}
