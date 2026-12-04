@@ -85,7 +85,7 @@ export default function ReferPage() {
   if (notLoggedIn) {
     return (
       <div className="min-h-screen bg-gray-50 pb-24 md:pb-8">
-        <div className="bg-meesho-pink text-white px-4 py-4">
+        <div className="bg-[#87ceeb] text-white px-4 py-4">
           <div className="max-w-2xl mx-auto flex items-center gap-3">
             <Link href="/" className="text-white text-2xl leading-none" aria-label="Back">
               ‹
@@ -112,7 +112,7 @@ export default function ReferPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 pb-24 md:pb-8">
-      <div className="bg-meesho-pink text-white px-4 py-4">
+      <div className="bg-[#87ceeb] text-white px-4 py-4">
         <div className="max-w-2xl mx-auto flex items-center gap-3">
           <Link href="/account" className="text-white text-2xl leading-none" aria-label="Back">
             ‹
@@ -156,14 +156,32 @@ export default function ReferPage() {
           <div className="bg-gray-50 rounded-md px-3 py-2 text-xs text-gray-700 font-mono break-all">
             {link}
           </div>
-          <div className="grid grid-cols-2 gap-2 mt-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">
             <button
               type="button"
               onClick={copy}
               className="py-2.5 rounded-lg bg-meesho-pink text-white text-sm font-semibold"
             >
-              {copied ? "Copied!" : "Copy link"}
+              {copied ? "Copied!" : "Copy"}
             </button>
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(
+                `Join me on ${config?.brand_name || "Vyapkart"} and earn rewards! ${link}`
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="py-2.5 rounded-lg bg-green-600 text-white text-sm font-semibold text-center"
+            >
+              WhatsApp
+            </a>
+            <a
+              href={`sms:?body=${encodeURIComponent(
+                `Join me on ${config?.brand_name || "Vyapkart"} and earn rewards! ${link}`
+              )}`}
+              className="py-2.5 rounded-lg bg-blue-600 text-white text-sm font-semibold text-center"
+            >
+              Message
+            </a>
             <button
               type="button"
               onClick={() => {

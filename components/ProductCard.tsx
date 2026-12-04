@@ -82,6 +82,15 @@ export default function ProductCard({ product }: { product: Product }) {
             </svg>
           </div>
         )}
+        {/* Promoted / Sponsored badge — surfaced from a paid promotion bid */}
+        {product.promoted && (
+          <span className="absolute top-1.5 left-1.5 z-10 inline-flex items-center gap-1 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded shadow-sm">
+            <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2l2.4 6.5L21 11l-6.6 2.5L12 20l-2.4-6.5L3 11l6.6-2.5L12 2z" />
+            </svg>
+            Sponsored
+          </span>
+        )}
         {/* Meesho-style wishlist heart — top-right of the tile */}
         <button
           type="button"

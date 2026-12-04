@@ -88,7 +88,7 @@ export default function Header() {
   return (
     <>
       {/* Desktop header — logo + actions row */}
-      <header className="hidden md:block bg-meesho-pink sticky top-0 z-40">
+      <header className="hidden md:block bg-[#87ceeb] sticky top-0 z-40">
         <div className="flex items-center gap-4 px-4 py-2.5 lg:px-8">
           <Link href="/" className="shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -157,7 +157,7 @@ export default function Header() {
       </header>
 
       {/* Mobile header — logo + heart + cart row, then full-width search bar */}
-      <header className="md:hidden sticky top-0 z-40 bg-meesho-pink">
+      <header className="md:hidden sticky top-0 z-40 bg-[#87ceeb]">
         <div className="flex items-center gap-3 px-3 py-2.5">
           <Link href="/" className="shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}

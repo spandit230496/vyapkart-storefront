@@ -80,7 +80,7 @@ export default function HelpPage() {
   return (
     <div className="min-h-screen bg-gray-50 pb-24 md:pb-8">
       {/* Header */}
-      <div className="bg-meesho-pink text-white px-4 py-4">
+      <div className="bg-[#87ceeb] text-white px-4 py-4">
         <div className="max-w-2xl mx-auto flex items-center gap-3">
           <Link href="/" className="text-white text-2xl leading-none" aria-label="Back">
             ‹

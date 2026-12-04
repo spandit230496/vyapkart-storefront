@@ -4,7 +4,8 @@
   --background: #ffffff;
   --foreground: #212121;
   /* Vyapkart brand palette — sky blue header + logo blue/orange */
-  --meesho-pink: #87ceeb;
+  --meesho-pink: #5fb8e3;
+  --meesho-pink-dark: #5fb8e3;
   --meesho-pink-bright: #a5d8f2;
   --meesho-pink-light: #e8f6fc;
   --meesho-slate: #414154;
@@ -27,6 +28,7 @@
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --color-meesho-pink: var(--meesho-pink);
+  --color-meesho-pink-dark: var(--meesho-pink-dark);
   --color-meesho-pink-bright: var(--meesho-pink-bright);
   --color-meesho-pink-light: var(--meesho-pink-light);
   --color-meesho-slate: var(--meesho-slate);

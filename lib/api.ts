@@ -184,6 +184,8 @@ export interface Product {
   sku?: string;
   status: string;
   image?: string;
+  promoted?: boolean;
+  promotion_priority?: number;
 }
 
 export interface ProductDetail extends Product {
@@ -326,6 +328,43 @@ export const getProducts = (
 
 export const getProduct = (product: string) =>
   api<ProductDetail>("vyapcart.api.get_product", { params: { product } });
+
+/* ------------------------------------------------------------------ */
+/* Product promotion (sponsored) — vendor bids to surface their product */
+/* ------------------------------------------------------------------ */
+
+export interface Promotion {
+  name: string;
+  product: string;
+  bid_amount: number;
+  start_date?: string;
+  end_date?: string;
+  status: string;
+  is_active: boolean;
+  creation?: string;
+}
+
+/** Vendor action: place a promotion bid on one of their own approved products. */
+export const submitProductPromotion = (product: string, bid_amount: number, start_date?: string, end_date?: string) =>
+  api<{ name: string; status: string; bid_amount: number }>("vyapcart.api.submit_product_promotion", {
+    params: { product, bid_amount, start_date, end_date },
+  });
+
+/** Vendor action: list the current vendor's promotion bids. */
+export const getMyPromotions = () =>
+  api<Promotion[]>("vyapcart.api.get_my_promotions", { params: {} });
+
+/** Admin action: approve/activate a promotion bid. */
+export const activatePromotion = (promotion: string) =>
+  api<{ name: string; status: string; is_active: boolean }>("vyapcart.api.activate_promotion", {
+    params: { promotion },
+  });
+
+/** Vendor/admin action: cancel a promotion bid. */
+export const cancelPromotion = (promotion: string) =>
+  api<{ name: string; status: string; is_active: boolean }>("vyapcart.api.cancel_promotion", {
+    params: { promotion },
+  });
 
 /* ------------------------------------------------------------------ */
 /* Storefront branding / offers / wholesale vendors (dynamic)          */
