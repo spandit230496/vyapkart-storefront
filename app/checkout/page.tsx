@@ -363,6 +363,15 @@ export default function CheckoutPage() {
               const rec = await recover("");
               if (rec) {
                 rzInstance?.close?.();
+                // The UPI/redirect flow often lands here: the browser never got
+                // the `handler` response, but the payment WAS captured. Log it
+                // so the capture is never silent.
+                void logFrontendEvent("razorpay_recovered_response", {
+                  razorpay_order_id: orderResp.order_id,
+                  razorpay_payment_id: rec?.razorpay_payment_id || rec?.payment_id,
+                  recovered_order: rec?.order,
+                  reason: "modal_dismissed",
+                });
                 await onVerified({ _recovered: true, _recoveredOrder: rec } as any);
                 resolve(true);
                 return;
