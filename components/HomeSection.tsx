@@ -39,10 +39,15 @@ export default function HomeSection({
           </Link>
         )}
       </div>
-      {/* Horizontal scrollable row — swipe on ALL screens (fixed-width cards). */}
+      {/* Horizontal scrollable row — swipe on ALL screens. Cards use a FIXED
+          width (not a percentage) so they stay a readable, consistent size on
+          every device — a percentage like w-[46%] makes the cards cramped on
+          wide phones/tablets (4-5 crammed in a row) and the row overflows
+          awkwardly. Fixed px = ~2.3 cards on mobile, more on desktop, always
+          legible. */}
       <div className="flex gap-3 overflow-x-auto no-scrollbar snap-x pb-1 -mx-3 px-3">
         {products.map((p) => (
-          <div key={`${title}-${p.name}`} className="snap-start shrink-0 w-[46%] sm:w-[31%] md:w-[23%] lg:w-[18.5%]">
+          <div key={`${title}-${p.name}`} className="snap-start shrink-0 w-[168px] sm:w-[190px] md:w-[210px]">
             <ProductCard product={p} />
           </div>
         ))}
