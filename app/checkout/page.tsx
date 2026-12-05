@@ -290,6 +290,7 @@ export default function CheckoutPage() {
       throw new Error("Razorpay could not be loaded. Check your connection and try again.");
     }
     const orderResp = await createRazorpayOrderForCheckout(amount);
+    console.log("orderResp", orderResp);
     if (!orderResp.order_id) {
       throw new Error("Could not create the payment. Please try again.");
     }
@@ -556,9 +557,8 @@ export default function CheckoutPage() {
                 {addresses.map((a) => (
                   <label
                     key={a.name}
-                    className={`flex items-start gap-3 p-3 border rounded-lg cursor-pointer transition-colors ${
-                      selectedId === a.name ? "border-meesho-pink bg-meesho-pink-light" : "border-gray-200 hover:border-gray-300"
-                    }`}
+                    className={`flex items-start gap-3 p-3 border rounded-lg cursor-pointer transition-colors ${selectedId === a.name ? "border-meesho-pink bg-meesho-pink-light" : "border-gray-200 hover:border-gray-300"
+                      }`}
                   >
                     <input
                       type="radio"
@@ -688,11 +688,10 @@ export default function CheckoutPage() {
                           key={c.code}
                           type="button"
                           onClick={() => applyCouponFromList(c)}
-                          className={`w-full flex items-center gap-3 p-3 border rounded-lg text-left transition-colors ${
-                            selected
-                              ? "border-meesho-pink bg-meesho-pink-light"
-                              : "border-dashed border-meesho-pink/40 hover:border-meesho-pink"
-                          }`}
+                          className={`w-full flex items-center gap-3 p-3 border rounded-lg text-left transition-colors ${selected
+                            ? "border-meesho-pink bg-meesho-pink-light"
+                            : "border-dashed border-meesho-pink/40 hover:border-meesho-pink"
+                            }`}
                         >
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2">
