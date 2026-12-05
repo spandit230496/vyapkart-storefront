@@ -24,9 +24,11 @@ export default function OffersBanner() {
 
   return (
     <section className="max-w-6xl mx-auto px-3 lg:px-6 mt-4">
-      {/* Mobile: horizontal snap carousel. Desktop (md+): responsive grid so
-          the cards fill the row instead of leaving a big empty gap. */}
-      <div className="flex gap-3 overflow-x-auto no-scrollbar snap-x md:grid md:grid-cols-2 lg:grid-cols-3">
+      {/* Mobile: horizontal snap carousel. Desktop (md+): auto-fit grid so the
+          cards STRETCH to fill the row — with only 2 offers, the fixed
+          md:grid-cols-2 lg:grid-cols-3 reserved an empty 3rd column leaving a
+          big gap (35% empty), which looked 'not responsive' on desktop. */}
+      <div className="flex gap-3 overflow-x-auto no-scrollbar snap-x md:grid md:grid-cols-[repeat(auto-fit,minmax(280px,1fr))]">
         {offers.map((offer, i) => {
           // Fallback gradient rotates so adjacent cards don't look identical.
           const gradients = [
