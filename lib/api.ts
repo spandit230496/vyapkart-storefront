@@ -1105,3 +1105,28 @@ export async function logFrontendError(payload: {
     // Swallow — logging must never break the app or loop.
   }
 }
+
+/**
+ * Report a frontend *event* (not an error) to the backend for diagnostics —
+ * e.g. the raw Razorpay checkout response received in a payment callback.
+ * Fire and forget; never throws. The payload is JSON-stringified and capped
+ * by the backend.
+ */
+export async function logFrontendEvent(event: string, payload: unknown): Promise<void> {
+  try {
+    await api("vyapcart.api.log_frontend_event", {
+      method: "POST",
+      csrf: false,
+      params: {
+        event,
+        payload: JSON.stringify(payload).slice(0, 4000),
+        path:
+          typeof window !== "undefined"
+            ? window.location.pathname + window.location.search
+            : undefined,
+      },
+    });
+  } catch {
+    // Swallow — logging must never break the app or loop.
+  }
+}

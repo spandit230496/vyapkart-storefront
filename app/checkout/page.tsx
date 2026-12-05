@@ -19,6 +19,7 @@ import {
   verifyRazorpayPayment,
   getOrderByPayment,
   getOrderByRzOrder,
+  logFrontendEvent,
   type Address,
   type AvailableCoupon,
 } from "@/lib/api";
@@ -345,6 +346,12 @@ export default function CheckoutPage() {
         order_id: orderResp.order_id,
         handler: (response: any) => {
           rzInstance?.close?.();
+          // Log the raw Razorpay success response for diagnostics.
+          void logFrontendEvent("razorpay_success_response", {
+            razorpay_order_id: response?.razorpay_order_id,
+            razorpay_payment_id: response?.razorpay_payment_id,
+            razorpay_signature: response?.razorpay_signature,
+          });
           void finishSuccess(response);
         },
         modal: {
@@ -379,6 +386,8 @@ export default function CheckoutPage() {
           resp?.razorpay_payment_id ||
           resp?.payment_id ||
           "";
+        // Log the raw Razorpay failure response for diagnostics.
+        void logFrontendEvent("razorpay_failed_response", resp);
         const rec = await recover(pid);
         if (rec) {
           rzInstance?.close?.();
@@ -393,6 +402,8 @@ export default function CheckoutPage() {
       // Razorpay often does NOT pass a payment_id, so we rely on the order id.
       rz.on("error", async (resp: any) => {
         const pid = resp?.error?.metadata?.payment_id || resp?.razorpay_payment_id || "";
+        // Log the raw Razorpay error dialog response for diagnostics.
+        void logFrontendEvent("razorpay_error_response", resp);
         const rec = await recover(pid);
         if (rec) {
           rzInstance?.close?.();
