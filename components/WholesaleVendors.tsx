@@ -8,6 +8,11 @@ import { resolveFileUrl } from "@/lib/api";
  * Homepage "Wholesale Vendors" section, fed by Vyapkart Settings → Storefront
  * Branding via the wholesale-enabled vendors query. Renders nothing when no
  * wholesale vendors are configured.
+ *
+ * The vendor grid uses auto-fill so cards STRETCH to fill the full row width
+ * regardless of how many vendors exist — 2 vendors fill the whole row evenly
+ * instead of leaving a huge empty gap on the right. On mobile it is a swipeable
+ * horizontal row of fixed-width cards.
  */
 export default function WholesaleVendors() {
   const { config, loading } = useStorefrontBrand();
@@ -21,12 +26,14 @@ export default function WholesaleVendors() {
         <h2 className="text-lg font-bold text-gray-900">Wholesale Vendors</h2>
         <span className="text-xs text-gray-500">Buy in bulk at wholesale prices</span>
       </div>
-      <div className="flex gap-3 overflow-x-auto no-scrollbar">
+      {/* Mobile: swipeable row. md+: auto-fit grid so cards STRETCH to fill the
+          row (empty tracks collapse — 2 vendors span the full width evenly). */}
+      <div className="flex gap-3 overflow-x-auto no-scrollbar md:grid md:grid-cols-[repeat(auto-fit,minmax(180px,1fr))]">
         {vendors.map((v) => (
           <Link
             key={v.name}
             href={`/vendor/${encodeURIComponent(v.name)}`}
-            className="shrink-0 w-28 flex flex-col items-center gap-2 bg-white border border-gray-100 rounded-lg p-3 hover:border-meesho-pink transition-colors"
+            className="shrink-0 w-40 md:w-auto flex flex-col items-center gap-2 bg-white border border-gray-100 rounded-lg p-4 hover:border-meesho-pink transition-colors"
           >
             <div className="w-14 h-14 rounded-full bg-gray-50 flex items-center justify-center overflow-hidden border border-gray-100">
               {v.logo ? (
