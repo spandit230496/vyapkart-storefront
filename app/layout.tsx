@@ -7,6 +7,7 @@ import DynamicFavicon from "@/components/DynamicFavicon";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import BottomNav from "@/components/BottomNav";
+import FrontendErrorLogger from "@/components/FrontendErrorLogger";
 
 export const metadata: Metadata = {
   title: {
@@ -29,6 +30,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col bg-white text-gray-900 pb-14 md:pb-0">
+        <FrontendErrorLogger />
         <StorefrontBrandProvider>
           <CartProvider>
             <WishlistProvider>

@@ -1065,3 +1065,43 @@ export const getReturnRequests = (order?: string) =>
   api<{ requests: ReturnRequest[] }>("vyapcart.api.get_return_requests", {
     params: order ? { order } : {},
   });
+
+/* ---------------------------------------------------------------------------
+ * Frontend error logging
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Report a frontend (browser) error to the backend, where it lands in the
+ * Frappe `Error Log` (desk -> Error Log, error = "Frontend Error"). Fire and
+ * forget: never throws, never blocks the UI, never recurses.
+ *
+ * The backend caps field lengths, so truncate here too to keep the payload
+ * small. We POST without CSRF for a few reasons: the endpoint is
+ * guest-accessible, errors can fire during a guest/anon session, and we don't
+ * want a CSRF failure to produce a *second* error.
+ */
+export async function logFrontendError(payload: {
+  message?: string | null;
+  source?: string | null;
+  lineno?: number | null;
+  colno?: number | null;
+  stack?: string | null;
+  path?: string | null;
+}): Promise<void> {
+  try {
+    await api("vyapcart.api.log_frontend_error", {
+      method: "POST",
+      csrf: false,
+      params: {
+        message: (payload.message ?? "").slice(0, 2000) || undefined,
+        source: (payload.source ?? "").slice(0, 500) || undefined,
+        lineno: payload.lineno ?? undefined,
+        colno: payload.colno ?? undefined,
+        stack: (payload.stack ?? "").slice(0, 4000) || undefined,
+        path: (payload.path ?? "").slice(0, 500) || undefined,
+      },
+    });
+  } catch {
+    // Swallow — logging must never break the app or loop.
+  }
+}
