@@ -87,9 +87,10 @@ export default function Header() {
 
   return (
     <>
-      {/* Desktop header — single tier: logo | search | actions */}
+      {/* Desktop header — two tiers: row 1 logo + actions, row 2 full-width search */}
       <header className="hidden md:block bg-[#87ceeb] sticky top-0 z-40">
-        <div className="flex items-center gap-6 px-4 lg:px-8 py-3">
+        {/* Row 1: logo left, nav actions right */}
+        <div className="flex items-center justify-between gap-6 px-4 lg:px-8 py-3">
           <Link href="/" className="shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -98,8 +99,6 @@ export default function Header() {
               className="w-[170px] h-auto"
             />
           </Link>
-          {/* Search — centered, flexible width, single row on desktop */}
-          <div className="flex-1 max-w-2xl">{searchBar}</div>
           <div className="flex items-center gap-5 text-[#1a3b7a] shrink-0">
             <div className="flex items-center gap-2 cursor-pointer">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -151,6 +150,8 @@ export default function Header() {
             </Link>
           </div>
         </div>
+        {/* Row 2: full-width search bar (Meesho layout) */}
+        <div className="px-4 lg:px-8 pb-3 max-w-6xl mx-auto w-full">{searchBar}</div>
       </header>
 
       {/* Mobile header — logo + heart + cart row, then full-width search bar */}
